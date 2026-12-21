@@ -2,7 +2,7 @@
   "title": "Tomato Live — Operations Command Centre",
   "uid": "tomato",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "10s",
   "time": {
     "from": "now-15m",
@@ -20,7 +20,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_recent_orders{channel=\"$channel\"}",
+          "expr": "tomato_recent_orders{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Orders · last 5 min"
         }
       ],
@@ -61,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_recent_delivered{channel=\"$channel\"}",
+          "expr": "tomato_recent_delivered{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Delivered · last 5 min"
         }
       ],
@@ -102,7 +102,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_riders{channel=\"$channel\"}",
+          "expr": "tomato_riders{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Online riders"
         }
       ],
@@ -143,7 +143,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_waiting{channel=\"$channel\"}",
+          "expr": "tomato_waiting{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Waiting for rider"
         }
       ],
@@ -184,7 +184,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_orders{channel=\"$channel\"}",
+          "expr": "tomato_orders{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Orders · all time"
         }
       ],
@@ -222,7 +222,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_delivered{channel=\"$channel\"}",
+          "expr": "tomato_delivered{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Delivered · all time"
         }
       ],
@@ -260,7 +260,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_orders_cancelled{channel=\"$channel\"} or on() vector(0)",
+          "expr": "tomato_orders_cancelled{job=\"$environment\",channel=\"$channel\"} or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "Cancelled · all time"
         }
       ],
@@ -298,7 +298,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_orders_picked_up{channel=\"$channel\"} or on() vector(0)",
+          "expr": "tomato_orders_picked_up{job=\"$environment\",channel=\"$channel\"} or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "On the road"
         }
       ],
@@ -336,7 +336,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(tomato_dispatch_seconds{channel=\"$channel\"}) or on() vector(0)",
+          "expr": "(tomato_dispatch_seconds{job=\"$environment\",channel=\"$channel\"}) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "Mean assignment · all time"
         }
       ],
@@ -374,7 +374,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(tomato_dispatch_p95{channel=\"$channel\"}) or on() vector(0)",
+          "expr": "(tomato_dispatch_p95{job=\"$environment\",channel=\"$channel\"}) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "P95 assignment · all time"
         }
       ],
@@ -412,7 +412,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_online_occupied{channel=\"$channel\"} / clamp_min(tomato_online_slots{channel=\"$channel\"},1)",
+          "expr": "tomato_online_occupied{job=\"$environment\",channel=\"$channel\"} / clamp_min(tomato_online_slots{job=\"$environment\",channel=\"$channel\"},1)",
           "legendFormat": "Online slots held · incl. offers"
         }
       ],
@@ -451,7 +451,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_active{channel=\"$channel\"} / clamp_min(tomato_slots{channel=\"$channel\"},1)",
+          "expr": "tomato_active{job=\"$environment\",channel=\"$channel\"} / clamp_min(tomato_slots{job=\"$environment\",channel=\"$channel\"},1)",
           "legendFormat": "All slots · assigned only"
         }
       ],
@@ -490,7 +490,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_paid{channel=\"$channel\"} / clamp_min(tomato_orders{channel=\"$channel\"},1)",
+          "expr": "tomato_paid{job=\"$environment\",channel=\"$channel\"} / clamp_min(tomato_orders{job=\"$environment\",channel=\"$channel\"},1)",
           "legendFormat": "Paid orders · share"
         }
       ],
@@ -529,7 +529,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_payment_pending{channel=\"$channel\"}",
+          "expr": "tomato_payment_pending{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Pending payment · incl. cancelled"
         }
       ],
@@ -567,7 +567,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_payment_failed{channel=\"$channel\"}",
+          "expr": "tomato_payment_failed{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Failed payment status"
         }
       ],
@@ -605,7 +605,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_expired{channel=\"$channel\"}",
+          "expr": "tomato_expired{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Expired offers · all time"
         }
       ],
@@ -643,7 +643,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(1000 * histogram_quantile(0.95,sum by(le)(rate(http_seconds_bucket{channel=\"$channel\"}[1m])))) or on() vector(0)",
+          "expr": "(1000 * histogram_quantile(0.95,sum by(le)(rate(http_seconds_bucket{job=\"$environment\",channel=\"$channel\"}[1m])))) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "API p95 · time to headers"
         }
       ],
@@ -681,7 +681,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_seconds_count{channel=\"$channel\",route=~\".*location\",status=\"200\"}[1m])) or on() vector(0)",
+          "expr": "sum(rate(http_seconds_count{job=\"$environment\",channel=\"$channel\",route=~\".*location\",status=\"200\"}[1m])) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "GPS updates / second"
         }
       ],
@@ -719,7 +719,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(tracking_connections{channel=\"$channel\"}) or on() vector(0)",
+          "expr": "(tracking_connections{job=\"$environment\",channel=\"$channel\"}) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "Live tracking streams"
         }
       ],
@@ -757,7 +757,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (mode)(support_answers_total{channel=\"$channel\"}) or on() vector(0)",
+          "expr": "sum by (mode)(support_answers_total{job=\"$environment\",channel=\"$channel\"}) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "{{mode}}"
         }
       ],
@@ -795,7 +795,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_pending_events{channel=\"$channel\"}",
+          "expr": "tomato_pending_events{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Pending outbox events"
         }
       ],
@@ -833,7 +833,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_dead{channel=\"$channel\"}",
+          "expr": "tomato_dead{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Dead events"
         }
       ],
@@ -871,7 +871,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "tomato_radius{channel=\"$channel\"}",
+          "expr": "tomato_radius{job=\"$environment\",channel=\"$channel\"}",
           "legendFormat": "Last search radius"
         }
       ],
@@ -909,7 +909,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(gateway_errors_total{channel=\"$channel\",route=~\".*accept\",status=\"409\"}) or on() vector(0)",
+          "expr": "sum(gateway_errors_total{job=\"$environment\",channel=\"$channel\",route=~\".*accept\",status=\"409\"}) or on() (0 * (up{job=\"$environment\"} == 1))",
           "legendFormat": "Offer conflicts · since API start"
         }
       ],
@@ -940,6 +940,33 @@
   "templating": {
     "list": [
       {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "Render : tomato-render,Local Docker : tomato",
+        "current": {
+          "text": "Render",
+          "value": "tomato-render",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "Render",
+            "value": "tomato-render",
+            "selected": true
+          },
+          {
+            "text": "Local Docker",
+            "value": "tomato",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
         "name": "channel",
         "label": "Order source",
         "type": "custom",
@@ -967,5 +994,6 @@
         "skipUrlSync": false
       }
     ]
-  }
+  },
+  "description": "Select Render or Local Docker, then Storefront or Tests and simulations. Open Admin > Platform for individual orders and the live rider map."
 }

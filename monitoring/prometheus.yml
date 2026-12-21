@@ -4,3 +4,9 @@ scrape_configs:
   - job_name: tomato
     static_configs:
       - targets: ['api:8000']
+  - job_name: tomato-render
+    scheme: https
+    scrape_interval: 15s
+    scrape_timeout: 12s
+    static_configs:
+      - targets: ['tomato-live-6kdq.onrender.com']

@@ -131,6 +131,10 @@ Batching and surge are opt-in. The simulation figures above use the standard dis
 
 ## Grafana
 
+Choose **Environment → Render** for the hosted website or **Local Docker** for localhost. Then select **Storefront** for browser orders or **Tests and simulations** for sandbox activity. Each panel filters by both choices. The five-minute cards use a rolling window. Use **Orders · all time** for older orders and **Admin → Platform** on the corresponding website for order IDs and the rider map.
+
+Local Prometheus samples Docker every 10 seconds and Render every 15 seconds. Collection starts when Prometheus runs. It cannot reconstruct past GPS or rider activity. Polling can keep the free web service awake and consume shared Render hours. Pause collection with `docker compose --profile monitoring stop prometheus` and resume with `docker compose --profile monitoring start prometheus`.
+
 Open [Tomato Live operations](http://localhost:3000/d/tomato) as `admin` with your configured `GRAFANA_PASSWORD`. Select **Last 5 minutes** and a **10s** refresh. Use **Order source → Storefront** for frontend orders or **Tests and simulations** for API and simulator traffic.
 
 ### Dispatch and rider capacity

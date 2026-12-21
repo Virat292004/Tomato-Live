@@ -209,10 +209,15 @@ def summary(storefront=True):
 def metrics():
     values = summary()
     sandbox = summary(False)
-    with queue.connection_for_read() as conn:
-        depth = conn.default_channel.queue_declare(
-            queue="celery", passive=True
-        ).message_count
+    # Redis removes a list when its last task is consumed. An empty queue
+    # therefore fails a passive AMQP declaration, but LLEN correctly returns 0.
+    if env("CELERY_BROKER_URL", "").startswith(("redis://", "rediss://")):
+        depth = cache.llen("celery")
+    else:
+        with queue.connection_for_read() as conn:
+            depth = conn.default_channel.queue_declare(
+                queue="celery", passive=True
+            ).message_count
     return Response(
         generate_latest()
         + f"tomato_queue {depth}\n".encode()
