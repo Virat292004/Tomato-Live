@@ -8,6 +8,10 @@ env = os.environ
 env["DATABASE_URL"] = env["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1)
 env["CELERY_BROKER_URL"] = env["REDIS_URL"]
 subprocess.run(["alembic", "upgrade", "head"], check=True)
+if env.get("BOOTSTRAP_ADMIN_HASH"):
+    subprocess.run(["python", "-m", "app.create_admin", "--from-hash"], check=True)
+    env.pop("BOOTSTRAP_ADMIN_HASH")
+    env.pop("BOOTSTRAP_ADMIN_EMAIL", None)
 children = []
 
 
