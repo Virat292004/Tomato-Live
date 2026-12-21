@@ -1,0 +1,15 @@
+services:
+  rendercheck:
+    image: tomato-render:check
+    mem_limit: 512m
+    ports: ["127.0.0.1:18181:10000"]
+    environment:
+      DATABASE_URL: postgresql://tomato:${POSTGRES_PASSWORD}@postgres/tomato
+      REDIS_URL: redis://redis:6379
+      ENABLE_EVAL_ACTORS: "true"
+      ENABLE_RATE_LIMITING: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}

@@ -1,0 +1,13 @@
+**
+!app/
+!simulator/
+!migrations/
+!frontend/
+!requirements.txt
+!alembic.ini
+!render_start.py
+**/.env*
+**/node_modules
+**/test-results
+**/dist
+**/__pycache__

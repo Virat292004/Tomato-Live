@@ -36,6 +36,7 @@ import Storefront from "./Storefront";
 import TripMap from "./Map";
 import "./style.css";
 
+const hosted = import.meta.env.VITE_RENDER_DEMO === "true";
 const roles = [
   ["Customer", UserRound],
   ["Restaurant", Store],
@@ -325,7 +326,7 @@ function App() {
                 Orders
               </button>
             ) : (
-              <span className="badge">Local demo</span>
+              <span className="badge">{hosted ? "Hosted demo" : "Local demo"}</span>
             )}
             <span className="avatar">{["C", "K", "R", "A"][role]}</span>
           </div>
@@ -492,9 +493,9 @@ function App() {
         )}
       </main>
       <footer className="shell bar">
-        <small>Local demo · Mock payments and simulated GPS</small>
-        <a href="http://127.0.0.1:3000/d/tomato" target="_blank">
-          Grafana <ExternalLink />
+        <small>Mock payments and simulated GPS</small>
+        <a href={hosted ? "/docs" : "http://127.0.0.1:3000/d/tomato"} target="_blank">
+          {hosted ? "API docs" : "Grafana"} <ExternalLink />
         </a>
       </footer>
     </>
@@ -582,10 +583,10 @@ function Admin({ orders, active, session, loc, online, attempts, o, history }) {
         <h1>Operations</h1>
         <a
           className="primary"
-          href="http://127.0.0.1:3000/d/tomato"
+          href={hosted ? "/docs" : "http://127.0.0.1:3000/d/tomato"}
           target="_blank"
         >
-          All platform metrics <ExternalLink />
+          {hosted ? "API docs" : "All platform metrics"} <ExternalLink />
         </a>
       </div>
       <div className="filters">
