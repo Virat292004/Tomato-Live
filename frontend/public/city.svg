@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 210">
+<defs>
+<pattern id="truss" width="42" height="115" patternUnits="userSpaceOnUse"><path d="M0 0L42 115M0 115L42 0M21 0V115" stroke="#bc5c38" stroke-width="1.5"/></pattern>
+<path id="tree" d="M0 0q-25-18-3-28q-7-18 11-21q-3-15 9-15q15 1 14 17q17 6 9 21q16 14-2 26" />
+<path id="bird" d="M0 0q5-2 10 3q2-6 8-7"/>
+</defs>
+<circle cx="441" cy="105" r="89" fill="#ffbc78"/>
+<path fill="#ebb48b" d="M35 186V160H71V148H89V158H124V125H138V149H165V104H196V168H225V136H238V151H298V104H320V127H347V147H367V121H405V145H460V102H492V150H511V82H535V105H570V136H590V113H633V143H650V77H683V106H710V120H730V200Z"/>
+<g fill="none" stroke="#a3583a" stroke-width="2" stroke-linecap="round">
+<use href="#bird" x="230" y="55"/><use href="#bird" x="260" y="40"/><use href="#bird" x="584" y="27"/><use href="#bird" x="554" y="38"/>
+<path d="M113 132L327 30L442 83H502L613 30L740 94V132Z" fill="url(#truss)" stroke-width="3"/>
+<path d="M117 132L327 52L433 100H510L613 52L740 110M88 132H730M84 137H730M318 179V28H336V179M604 180V28H622V180" stroke-width="3"/>
+<path d="M319 28L336 52L319 76L336 108L319 132M605 28L622 52L605 76L622 108L605 132"/>
+</g>
+<g fill="#77794b"><use href="#tree" x="154" y="197"/><use href="#tree" x="133" y="210"/><use href="#tree" x="630" y="195"/><use href="#tree" x="586" y="212"/></g>
+<path d="M35 204L730 181V210H30" fill="#ebad72"/>
+<g stroke="#46332b" stroke-width="3" stroke-linejoin="round">
+<path d="M686 191V38M679 190H693M674 41H699L694 62H679ZM670 40L686 23L702 40Z" fill="#644238"/>
+<path fill="#fff6c8" d="M677 43H697L693 60H681Z"/>
+<g transform="translate(255,80) rotate(-3 140 60)">
+<path fill="#ffb923" d="M8 95L12 71Q13 61 29 59L73 52L110 21Q115 14 131 14H189Q210 14 225 32L247 53L278 60Q290 62 292 75L296 96L276 103H16Z"/>
+<path d="M90 51L119 24H144V51ZM154 24H189L196 51H154ZM198 25Q209 25 235 51H207Z" fill="#4a5751"/>
+<path d="M157 13V6H180V13M13 72H290" stroke-width="6"/>
+<path d="M78 55L83 96H208L216 57M150 55V96M129 61H139M190 61H201" fill="none" stroke-width="1.6"/>
+<path d="M6 91H32V99H4ZM275 91H300V99H275Z" fill="#ebe0cd"/>
+<circle cx="22" cy="70" r="8" fill="#fff5cc"/>
+<circle cx="59" cy="100" r="21" fill="#37332e"/><circle cx="59" cy="100" r="11" fill="#f8e5bf"/>
+<circle cx="247" cy="100" r="21" fill="#37332e"/><circle cx="247" cy="100" r="11" fill="#f8e5bf"/>
+</g></g></svg>

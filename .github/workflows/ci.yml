@@ -1,0 +1,17 @@
+name: Backend
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 setup.py
+          sed -i 's/ENABLE_EVAL_ACTORS=false/ENABLE_EVAL_ACTORS=true/' .env
+          docker compose build api frontend
+          docker compose run --rm --no-deps api ruff check --no-cache .
+          docker compose run --rm --no-deps api pytest -q tests/test_unit.py -p no:cacheprovider
+          docker compose up -d --wait --wait-timeout 180
+          docker compose exec -T api pytest -q tests/test_flow.py tests/test_more.py tests/test_operations.py -p no:cacheprovider
+      - if: failure()
+        run: docker compose logs --tail 50

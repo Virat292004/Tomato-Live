@@ -1,0 +1,27 @@
+{
+  "orders": 200,
+  "riders": 100,
+  "duration": 120,
+  "ignore": 0.01,
+  "output": "/tmp/run200",
+  "created": 200,
+  "paid": 200,
+  "assigned": 200,
+  "delivered": 200,
+  "location_updates": 726,
+  "sse_updates": 48,
+  "duplicate_assignments": 0,
+  "capacity_violations": 0,
+  "payment_failures": 0,
+  "failures": 0,
+  "ignored": 2,
+  "confirmed_timeouts_and_reassignments": 2,
+  "pending": 0,
+  "seconds": 58.16,
+  "average_dispatch_seconds": 17.514982694399993,
+  "latency_ms": {
+    "50": 230.62,
+    "95": 1247.15,
+    "99": 1704.98
+  }
+}

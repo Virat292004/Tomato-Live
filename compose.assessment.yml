@@ -1,0 +1,18 @@
+# Only for the isolated assessment project. Never merge into production.
+services:
+  api:
+    environment:
+      ENABLE_EVAL_ACTORS: "true"
+      PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+      ENABLE_RATE_LIMITING: "true"
+      OFFER_TIMEOUT_SECONDS: "30"
+      RIDER_OFFLINE_SECONDS: "60"
+  demo:
+    environment:
+      ENABLE_EVAL_ACTORS: "true"
+      PAYMENT_WEBHOOK_SECRET: whsec_aiopen_r2_test
+  worker:
+    environment:
+      OFFER_TIMEOUT_SECONDS: "30"
+      ENABLE_SURGE: ${AUDIT_SURGE:-false}
+      ENABLE_BATCHING: ${AUDIT_BATCHING:-false}

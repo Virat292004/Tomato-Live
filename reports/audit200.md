@@ -1,0 +1,23 @@
+# HTTP simulation
+
+- orders = 200
+- riders = 100
+- duration = 120
+- ignore = 0.01
+- output = /tmp/audit200
+- created = 200
+- paid = 200
+- assigned = 200
+- delivered = 200
+- location_updates = 773
+- sse_updates = 48
+- duplicate_assignments = 0
+- capacity_violations = 0
+- payment_failures = 0
+- failures = 0
+- ignored = 0
+- confirmed_timeouts_and_reassignments = 0
+- pending = 0
+- seconds = 60.58
+- average_dispatch_seconds = 12.931164864030006
+- latency_ms = {'50': 401.99, '95': 999.19, '99': 1876.96}

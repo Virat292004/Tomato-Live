@@ -1,0 +1,971 @@
+{
+  "title": "Tomato Live — Operations Command Centre",
+  "uid": "tomato",
+  "schemaVersion": 39,
+  "version": 3,
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Orders · last 5 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_recent_orders{channel=\"$channel\"}",
+          "legendFormat": "Orders · last 5 min"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Delivered · last 5 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_recent_delivered{channel=\"$channel\"}",
+          "legendFormat": "Delivered · last 5 min"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Online riders",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_riders{channel=\"$channel\"}",
+          "legendFormat": "Online riders"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Waiting for rider",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_waiting{channel=\"$channel\"}",
+          "legendFormat": "Waiting for rider"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "textMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Orders · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_orders{channel=\"$channel\"}",
+          "legendFormat": "Orders · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "orange"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Delivered · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_delivered{channel=\"$channel\"}",
+          "legendFormat": "Delivered · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Cancelled · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_orders_cancelled{channel=\"$channel\"} or on() vector(0)",
+          "legendFormat": "Cancelled · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "On the road",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_orders_picked_up{channel=\"$channel\"} or on() vector(0)",
+          "legendFormat": "On the road"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "yellow"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Mean assignment · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(tomato_dispatch_seconds{channel=\"$channel\"}) or on() vector(0)",
+          "legendFormat": "Mean assignment · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "orange"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "P95 assignment · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(tomato_dispatch_p95{channel=\"$channel\"}) or on() vector(0)",
+          "legendFormat": "P95 assignment · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 12,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Online slots held · incl. offers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_online_occupied{channel=\"$channel\"} / clamp_min(tomato_online_slots{channel=\"$channel\"},1)",
+          "legendFormat": "Online slots held · incl. offers"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          },
+          "min": 0,
+          "max": 1
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "All slots · assigned only",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_active{channel=\"$channel\"} / clamp_min(tomato_slots{channel=\"$channel\"},1)",
+          "legendFormat": "All slots · assigned only"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 12,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "yellow"
+          },
+          "min": 0,
+          "max": 1
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Paid orders · share",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_paid{channel=\"$channel\"} / clamp_min(tomato_orders{channel=\"$channel\"},1)",
+          "legendFormat": "Paid orders · share"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "orange"
+          },
+          "min": 0,
+          "max": 1
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Pending payment · incl. cancelled",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_payment_pending{channel=\"$channel\"}",
+          "legendFormat": "Pending payment · incl. cancelled"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 20,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Failed payment status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_payment_failed{channel=\"$channel\"}",
+          "legendFormat": "Failed payment status"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Expired offers · all time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_expired{channel=\"$channel\"}",
+          "legendFormat": "Expired offers · all time"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 20,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "yellow"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "API p95 · time to headers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(1000 * histogram_quantile(0.95,sum by(le)(rate(http_seconds_bucket{channel=\"$channel\"}[1m])))) or on() vector(0)",
+          "legendFormat": "API p95 · time to headers"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "orange"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "GPS updates / second",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_seconds_count{channel=\"$channel\",route=~\".*location\",status=\"200\"}[1m])) or on() vector(0)",
+          "legendFormat": "GPS updates / second"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 28,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Live tracking streams",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(tracking_connections{channel=\"$channel\"}) or on() vector(0)",
+          "legendFormat": "Live tracking streams"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Support answers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (mode)(support_answers_total{channel=\"$channel\"}) or on() vector(0)",
+          "legendFormat": "{{mode}}"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 28,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "yellow"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Pending outbox events",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_pending_events{channel=\"$channel\"}",
+          "legendFormat": "Pending outbox events"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "orange"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Dead events",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_dead{channel=\"$channel\"}",
+          "legendFormat": "Dead events"
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "green"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Last search radius",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "tomato_radius{channel=\"$channel\"}",
+          "legendFormat": "Last search radius"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "km",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "blue"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Offer conflicts · since API start",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tomatoprom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(gateway_errors_total{channel=\"$channel\",route=~\".*accept\",status=\"409\"}) or on() vector(0)",
+          "legendFormat": "Offer conflicts · since API start"
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 36,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic",
+            "fixedColor": "yellow"
+          },
+          "min": 0
+        }
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list"
+        }
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "channel",
+        "label": "Order source",
+        "type": "custom",
+        "query": "Storefront : storefront,Tests and simulations : sandbox",
+        "current": {
+          "text": "Storefront",
+          "value": "storefront",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "Storefront",
+            "value": "storefront",
+            "selected": true
+          },
+          {
+            "text": "Tests and simulations",
+            "value": "sandbox",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  }
+}

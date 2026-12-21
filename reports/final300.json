@@ -1,0 +1,27 @@
+{
+  "orders": 300,
+  "riders": 100,
+  "duration": 120,
+  "ignore": 0.01,
+  "output": "/tmp/final300",
+  "created": 300,
+  "paid": 300,
+  "assigned": 300,
+  "delivered": 300,
+  "location_updates": 1001,
+  "sse_updates": 42,
+  "duplicate_assignments": 0,
+  "capacity_violations": 0,
+  "payment_failures": 0,
+  "failures": 0,
+  "ignored": 3,
+  "confirmed_timeouts_and_reassignments": 3,
+  "pending": 0,
+  "seconds": 55.1,
+  "average_dispatch_seconds": 8.301957220733335,
+  "latency_ms": {
+    "50": 45.76,
+    "95": 286.31,
+    "99": 362.79
+  }
+}

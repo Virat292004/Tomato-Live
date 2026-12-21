@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomato Live · Delivery demo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f2;color:#20271f;font:16px/1.5 system-ui}main{max-width:1140px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #ddd;padding-bottom:18px}strong{font-size:24px;letter-spacing:-1px}strong span{color:#dc3627}a{color:#39443c;font-weight:600;text-decoration:none;margin-right:14px;font-size:14px}h1{font-size:32px;letter-spacing:-1px;margin:28px 0 4px}small,#id{color:#58655c;font-size:13px;overflow-wrap:anywhere}section{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;margin-top:24px}article{background:white;border:1px solid #dedfd8;border-radius:18px;padding:22px;min-width:0}#map{height:360px;border-radius:12px;background:#e5ece4;margin:20px 0 10px;isolation:isolate}button{font:inherit;font-weight:650;border:0;background:#d93827;color:white;padding:14px;border-radius:10px;cursor:pointer;width:100%;margin-top:14px}button:disabled{opacity:.6;cursor:default}button.secondary{background:#eef1ed;color:#304337}b{display:block;font-size:21px}#stream{background:#e6efe7;color:#256445;padding:6px 12px;border-radius:24px;font-size:13px}ol{padding-left:26px}li{padding:7px 4px;color:#79827a}li.done{color:#28724c}li.current{font-weight:700;color:#cc3524}#error{color:#ae2720}#hint,#answer{font-size:14px}#events{font:13px/1.9 monospace;max-height:200px;overflow:auto;white-space:pre-wrap}footer{margin:18px 0} .pin{background:#254835;color:white;white-space:nowrap;width:max-content;padding:4px 9px;border-radius:10px;font-weight:bold}.moving{background:#ce3321} @media(max-width:760px){section{grid-template-columns:1fr}main{padding:12px}#map{height:270px}}
+</style></head>
+<body><main>
+<header><strong><span>Tomato</span> Live</strong><nav><a href="http://127.0.0.1:3000/d/tomato" target="_blank">Grafana ↗</a><a href="http://127.0.0.1:8000/docs" target="_blank">Swagger ↗</a></nav></header>
+<div class="row"><h1>Follow a delivery</h1><span id="stream">Waiting for an order</span></div>
+<div id="id">Kolkata · Simulated rider · Real local API</div>
+<section><article>
+<div class="row"><div><small>Order status</small><b id="status">No order</b></div><div><small>ETA</small><b id="eta">—</b></div><div><small>Remaining</small><b id="distance">—</b></div></div>
+<div id="map"><svg viewBox="0 0 420 300" width="100%" height="100%"><path d="M60 255L350 48" stroke="#52765d" stroke-width="4" stroke-dasharray="8 6"/><text x="24" y="280">Restaurant</text><text x="306" y="32">Customer</text><circle id="dot" cx="60" cy="255" r="11" fill="#d93827" visibility="hidden"/></svg></div>
+<small id="gps">Rider GPS appears after assignment. Street route via OSRM and OpenStreetMap.</small>
+<div id="answer"></div><button class="secondary" id="ask" disabled>Ask support about this order</button>
+</article><article>
+<small id="payment">GUIDED DEMO</small><ol id="steps"></ol>
+<div id="hint"></div><div id="error" role="alert"></div><button id="next">Place order</button>
+<button id="cancel" class="secondary" hidden>Cancel order</button>
+</article></section>
+<footer><article><b>Live activity</b><pre id="events">Start with Place order. Each action uses the FastAPI gateway.</pre></article></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), itinerary=__ITINERARY__, pickup=itinerary.road[0], home=itinerary.road.at(-1);
+const labels=['Place order','Pay with mock provider','Accept at restaurant','Mark food ready','Accept rider offer','Pick up food','Start rider movement','Confirm delivery'];
+const hints=['Creates a customer, restaurant and rider, then places an order for 500 minor units.','The demo server signs the payment webhook.','The restaurant can now accept the paid order.','The worker will look for a nearby rider. The demo accepts the offer automatically within 30 seconds.','Waiting for the queued offer.','The assigned rider is at the restaurant.','Watch the marker move toward the customer over 40 seconds.','The rider has arrived. Confirm the handoff to release the slot.','Delivery complete. Review the activity below or start another order.'];
+let step=0,c,r,s,order,loc=pickup,map,marker,busy=false,heartbeat,playing=false;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function log(text){$('events').textContent=new Date().toLocaleTimeString()+'  '+text+'\n'+$('events').textContent}
+function draw(){
+ $('steps').innerHTML=labels.map((v,i)=>'<li class="'+(i<step?'done':i===step?'current':'')+'">'+v+(i<step?' ✓':'')+'</li>').join('');
+ $('next').textContent=labels[step]||'Start another order';
+ $('next').disabled=busy;$('hint').textContent=hints[step];
+ $('ask').disabled=!order;$('cancel').hidden=!order||step>5||busy;
+}
+function coords(p){return [p.lat,p.lng]}
+function showGPS(p){
+ $('gps').textContent='Last rider fix · '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+' · Simulated GPS';
+ if(map){
+  if(!marker)marker=L.marker(coords(p),{icon:icon('Rider',true),zIndexOffset:500}).addTo(map);
+  marker.setLatLng(coords(p))
+ }else{
+  const t=1-(p.lng-home.lng)/(pickup.lng-home.lng);
+  $('dot').setAttribute('visibility','visible');$('dot').setAttribute('cx',60+290*t);$('dot').setAttribute('cy',255-207*t)
+ }
+}
+function icon(text,moving=false){return L.divIcon({className:'',html:'<div class="pin '+(moving?'moving':'')+'">'+text+'</div>',iconAnchor:moving?[22,0]:[32,30]})}
+window.addEventListener('load',()=>{
+ if(!window.L)return;
+ $('map').innerHTML='';map=L.map('map',{scrollWheelZoom:false});
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ const route=itinerary.road.map(coords);
+ map.fitBounds(route,{padding:[60,58]});
+ L.polyline(route,{color:'#245a40',weight:5,smoothFactor:0}).addTo(map);
+ [route[0],route.at(-1)].forEach((p,i)=>L.marker(p,{icon:icon(i?'Customer':'Restaurant')}).addTo(map));
+ if(order?.rider_id)showGPS(loc)
+});
+function options(actor,body){
+ const headers={'X-Demo':'1','Content-Type':'application/json'};
+ if(actor)headers.Authorization='Bearer '+actor.token;
+ return {headers,method:body?'POST':'GET',body:JSON.stringify(body)}
+}
+async function api(path,actor,body){
+ const response=await fetch('/api/'+path,options(actor,body));
+ if(!response.ok){const data=await response.json();throw Error(data.error?.message||data.detail||response.status)}
+ return response.json()
+}
+function snapshot(data){
+ order=data;
+ $('status').textContent=data.status;
+ $('payment').textContent='PAYMENT · '+data.payment_status;
+ $('eta').textContent=data.eta_minutes==null?'—':data.eta_minutes+' min';
+ $('distance').textContent=data.distance_km==null?'—':data.distance_km.toFixed(2)+' km';
+ if(data.location)showGPS(data.location);
+ log(data.status+' · '+data.payment_status+(data.rider_id?' · Rider '+data.rider_id.slice(0,8):'')+(data.location?' · '+data.distance_km+' km':''))
+}
+async function watch(){
+ while(true){
+  try{
+   const res=await fetch('/api/orders/'+order.id+'/track',options(c));
+   if(!res.ok)throw Error();
+   const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+   let buffer='';
+   while(true){
+    const {value,done}=await reader.read();if(done)break;
+    buffer+=value;const lines=buffer.split('\n');buffer=lines.pop();
+    for(const line of lines)if(line.startsWith('data:')){
+     snapshot(JSON.parse(line.slice(5)));$('stream').textContent='● Live · SSE';
+     if(['DELIVERED','CANCELLED'].includes(order.status)){
+      $('stream').textContent='Tracking ended';clearInterval(heartbeat);return
+     }
+    }
+   }
+  }catch{}
+  $('stream').textContent='Reconnecting…';await sleep(1500)
+ }
+}
+const riderPath=()=> 'riders/'+r.id;
+const ping=()=>api(riderPath()+'/location',r,loc);
+const change=(actor,status)=>api('orders/'+order.id+'/status',actor,{status});
+async function next(){
+ switch(step){
+ case 0:{
+  const a=await api('eval/actors',null,{customers:1,restaurants:1,riders:1,rider_capacity:1,near:pickup});
+  c=a.customers[0];s=a.restaurants[0];r=a.riders[0];
+  order=await api('orders',c,{restaurant_id:s.id,total:500,delivery:home});
+  $('id').textContent='Order '+order.id+' · Kolkata · Simulated GPS';
+  heartbeat=setInterval(()=>{if(!playing)ping().catch(e=>log(e.message))},15000);
+  watch();break}
+ case 1:await api('pay',c,{id:order.id});log('Mock webhook verified');break;
+ case 2:await change(s,'ACCEPTED');break;
+ case 3:await ping();await change(s,'READY');step=4;draw();log('READY saved · Waiting for dispatch');
+ case 4:{
+  for(let i=0;i<80;i++){
+   const offer=(await api(riderPath()+'/offers',r)).offers.find(o=>o.order_id===order.id);
+   if(offer){log('Offer received · '+offer.offer_id);await api(riderPath()+'/offers/'+offer.offer_id+'/accept',r,{});return}
+   await sleep(500)
+  }
+  throw Error('No offer yet. Check the worker, stop other demos and retry.')
+ }
+ case 5:await change(r,'PICKED_UP');break;
+ case 6:
+  playing=true;
+  try{
+   for(let i=1;i<=40;i++){
+    $('next').textContent='Rider moving · '+i+'/40';
+    await sleep(1000);
+    loc=itinerary.fixes[i];await ping()
+   }
+  }finally{playing=false}
+  break;
+ case 7:await change(r,'DELIVERED');clearInterval(heartbeat);break;
+ default:location.reload();return
+ }
+}
+$('next').onclick=async()=>{
+ busy=true;draw();$('error').textContent='';
+ try{await next();step++}catch(e){$('error').textContent=e.message}finally{busy=false;draw()}
+};
+$('cancel').onclick=async()=>{
+ try{await change(c,'CANCELLED');clearInterval(heartbeat);step=8;draw();$('hint').textContent='Order cancelled.'}catch(e){$('error').textContent=e.message}
+};
+$('ask').onclick=async()=>{
+ $('answer').textContent='Checking the order…';
+ try{const result=await api('support/ask',c,{order_id:order.id,question:'Where is my order and how long until delivery?'});$('answer').textContent=result.answer+' ('+result.mode+')'}catch(e){$('answer').textContent=e.message}
+};
+draw()
+</script></body></html>
+
+

@@ -1,0 +1,8 @@
+# Use with -p tomato-check to keep test orders separate from local demos.
+services:
+  api:
+    ports: !override ["127.0.0.1:18000:8000"]
+  demo:
+    ports: !override ["127.0.0.1:18080:8080"]
+  frontend:
+    ports: !override ["127.0.0.1:15173:80"]
