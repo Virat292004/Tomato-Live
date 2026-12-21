@@ -23,7 +23,7 @@ The 300-order run finished within the two-minute budget. With 200 slots availabl
 
 ## Architecture
 
-[![Tomato Live high-level design showing HTTP routing, queued dispatch and live GPS tracking](docs/tomato-hld.svg)](docs/tomato-hld.svg)
+[![Tomato Live high-level design showing HTTP routing, queued dispatch and live GPS tracking](docs/tomato-gateway-v2.svg)](docs/tomato-gateway-v2.svg)
 
 The React client sends requests to **FastAPI on port 8000**. The gateway routes each request to a module in the same application. Orders, payments, riders, tracking, support and admin share one API process. The outbox publisher, scheduler and Celery worker run separately, so checkout can finish without waiting for a rider.
 
@@ -54,7 +54,7 @@ flowchart LR
 
 The worker reserves a slot before sending the offer. On acceptance, the API locks the order and checks the deadline. Unique indexes prevent two active assignments for one order or two orders occupying the same rider slot. A late acceptance returns HTTP 409. After timeout the worker tries another eligible rider.
 
-[Open full-size diagram](docs/tomato-hld.svg) · [System design](docs/HLD.md) · [Database constraints](docs/LLD.md) · [Code walkthrough](docs/WALKTHROUGH.md)
+[Open full-size diagram](docs/tomato-gateway-v2.svg) · [System design](docs/HLD.md) · [Database constraints](docs/LLD.md) · [Code walkthrough](docs/WALKTHROUGH.md)
 
 ## Run locally
 
