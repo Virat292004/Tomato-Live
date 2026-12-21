@@ -1,5 +1,7 @@
 # Tomato Live
 
+[Architecture and concurrency guarantees](ARCHITECTURE.md) · [Step-by-step demo and code guide](docs/DEMO.md)
+
 **[Try the live storefront](https://tomato-live-6kdq.onrender.com/) · [API documentation](https://tomato-live-6kdq.onrender.com/docs) · [Health check](https://tomato-live-6kdq.onrender.com/health/ready)**
 
 This public evaluation demo uses simulated riders and mock payments. Use test data only. The free web service can take a minute to wake up. The [Render deployment](docs/DEPLOY.md) uses Redis for Celery and rule-based support by default. The architecture below describes the full local stack.
