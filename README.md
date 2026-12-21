@@ -137,25 +137,29 @@ Local Prometheus samples Docker every 10 seconds and Render every 15 seconds. Co
 
 Open [Tomato Live operations](http://localhost:3000/d/tomato) as `admin` with your configured `GRAFANA_PASSWORD`. Select **Last 5 minutes** and a **10s** refresh. Use **Order source → Storefront** for frontend orders or **Tests and simulations** for API and simulator traffic.
 
-### Dispatch and rider capacity
+### Render storefront · One delivery in five minutes
 
-![Order totals, active riders, dispatch backlog, deliveries, assignment time and occupied slots](docs/screenshots/grafana-dispatch.png)
+![Render storefront dashboard showing one new order and one delivery](docs/screenshots/grafana-render-orders.png)
 
-These captures include both sources. Green represents sandbox history and yellow represents storefront activity on the split panels. One storefront rider comes online, occupies a slot and releases it. The higher sandbox total includes earlier tests.
+With **Render → Storefront** selected, total orders and completed deliveries both rise from 2 to 3. One rider comes online during the trip. No orders are waiting for a rider at the end of the window.
 
-### Payments, GPS and support
+### Assignment time and rider capacity
 
-![Paid fraction, GPS write rate, API p95, expired offers, acceptance conflicts and AI requests](docs/screenshots/grafana-api.png)
+![Mean and p95 assignment times with online and assigned slot utilisation](docs/screenshots/grafana-render-assignment.png)
 
-GPS traffic rises during movement and falls back to zero. The support counter rises by two. It counts calls to the API. The [live test](tests/live_support.py) separately verifies that Groq selected tools for both answers. GPS rate, API latency and support requests are shared service metrics.
+The all-time mean assignment time was **3.96 seconds** at the highlighted sample. Both slot utilisation charts briefly reach 100% and return to zero.
 
-### Queue and live connections
+### Payments and live tracking
 
-![Queue depth, dead events and the five-kilometre search radius](docs/screenshots/grafana-queue.png)
+![Paid orders, payment failures, expired offers, API latency, GPS updates, live tracking and support](docs/screenshots/grafana-render-tracking.png)
 
-| Customer stream | Reading the panels |
-|---|---|
-| ![SSE connections fall from one to zero](docs/screenshots/grafana-tracking.png) | One tracking connection closes. The queue and dead-event counters show no backlog at the sampled times. The search radius stays at 5 km. |
+The paid share stays at 100%. GPS traffic peaks near 0.5 updates per second, and the live tracking stream closes as the trip ends.
+
+### Dispatch health
+
+![Pending and dead outbox events, last rider search radius and offer conflicts](docs/screenshots/grafana-render-outbox.png)
+
+The last search radius stays at 5 km. The dashboard shows zero pending outbox events, dead events and offer conflicts throughout the sampled window.
 
 [Dashboard definition](monitoring/dashboard.json) · [Monitoring configuration](monitoring/) · [Dispatch and payment assertions](tests/test_flow.py)
 
