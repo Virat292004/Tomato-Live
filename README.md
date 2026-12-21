@@ -1,5 +1,9 @@
 # Tomato Live
 
+**[Try the live storefront](https://tomato-live-6kdq.onrender.com/) · [API documentation](https://tomato-live-6kdq.onrender.com/docs) · [Health check](https://tomato-live-6kdq.onrender.com/health/ready)**
+
+This public evaluation demo uses simulated riders and mock payments. Use test data only. The free web service can take a minute to wake up. The [Render deployment](docs/DEPLOY.md) uses Redis for Celery and rule-based support by default. The architecture below describes the full local stack.
+
 **Real-time food delivery in Kolkata** · FastAPI · PostgreSQL · Redis GEO · RabbitMQ · Celery · React
 
 When a restaurant marks food ready, a worker offers the delivery to the nearest eligible rider. The rider has **30 seconds** to accept. Customers can follow the bike on a map, see the ETA change and ask why an order is late.

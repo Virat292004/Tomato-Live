@@ -1,3 +1,13 @@
+# Render evaluation demo
+
+[Storefront](https://tomato-live-6kdq.onrender.com/) · [Swagger](https://tomato-live-6kdq.onrender.com/docs) · [OpenAPI](https://tomato-live-6kdq.onrender.com/openapi.json)
+
+The [Blueprint](../render.yaml) builds React and FastAPI into one Docker image. One web instance runs the API, publisher, Celery worker and scheduler. Render Postgres stores orders. Render Key Value handles Redis GEO, heartbeats and the Celery broker. RabbitMQ and Grafana remain part of the local stack. Keep the hosted service at one instance because it includes the scheduler.
+
+The public test hooks and known webhook secret are intentional for evaluation. Never use real payments or personal data. The hosted service uses grounded fallback support unless a private GROQ_API_KEY is configured in Render. The free instance sleeps after 15 idle minutes, which pauses dispatch. The current free database expires on 20 January 2027. See [Render free limits](https://render.com/docs/free).
+
+For a local check, build with `docker build -f Dockerfile.render -t tomato-render:check .` and run `docker compose -p tomato-render-check -f docker-compose.yml -f compose.render-check.yml up -d rendercheck` after generating the local .env. Open http://127.0.0.1:18181/.
+
 # Deploy to an existing Linux VM
 
 ```mermaid
