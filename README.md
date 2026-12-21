@@ -1,92 +1,115 @@
-# Tomato Live · Real-time order dispatch and tracking
+# Tomato Live
 
-![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-HTTP%20%2B%20SSE-teal) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)
+**Real-time food delivery in Kolkata** · FastAPI · PostgreSQL · Redis GEO · RabbitMQ · Celery · React
 
-A customer places an order, a signed mock payment unlocks restaurant acceptance, and a nearby rider gets 30 seconds to take the delivery. Customers follow the trip over a live HTTP stream. The design target is one city processing 50,000 orders per day.
+When a restaurant marks food ready, a worker offers the delivery to the nearest eligible rider. The rider has **30 seconds** to accept. Customers can follow the bike on a map, see the ETA change and ask why an order is late.
 
-**[Open the storefront](http://127.0.0.1:5173/) · [Frontend setup and guided delivery](docs/FRONTEND.md)** · [Swagger](http://localhost:8000/docs) · [OpenAPI](http://localhost:8000/openapi.json) · [Readiness](http://localhost:8000/health/ready) · [Grafana](http://localhost:3000/d/tomato) · [Walkthrough](docs/WALKTHROUGH.md)
+[Run locally](#run-locally) · [Architecture](#architecture) · [Requirements](#requirements) · [Grafana](#grafana) · [API contract](#http-contract) · [Test report](reports/ASSESSMENT.md)
 
-Public hosting has not been verified. See [deployment](docs/DEPLOY.md).
+![Tomato Live restaurant directory in Kolkata](docs/screenshots/restaurants.png)
 
-## High-level design
+## Local results
 
-```mermaid
-flowchart LR
-  Client[Customer / restaurant / rider / admin] -->|HTTP| Gateway
-  Mock[Mock payment provider] -->|Signed bytes| Gateway
-  subgraph API[FastAPI modular monolith]
-    Gateway[Gateway · routing and limits] --> Auth[JWT and ownership]
-    Gateway --> Payment[Webhook verification]
-    Auth --> Orders[Order service]
-    Auth --> Riders[Rider service]
-    Auth --> Tracking[SSE tracking]
-    Auth --> Support[Support tools]
-    Auth --> Admin[Operations]
-  end
-  Orders & Payment & Riders & Admin --> DB[(PostgreSQL)]
-  Riders --> Cache[(Redis GEO and heartbeat)]
-  Support -->|Question and tool definitions| Groq[Groq]
-  Support & Tracking --> DB
-  Cache -. Pub/Sub .-> Tracking
-  Support --> Cache
-  DB -->|Read outbox| Publisher
-  Publisher & Beat[Celery Beat] -. AMQP .-> MQ{{RabbitMQ}}
-  MQ -. Tasks .-> Worker[Celery workers]
-  Worker --> DB
-  Worker --> Cache
-  Prometheus -->|Scrape| Gateway
-  Grafana --> Prometheus
-```
+**500 deliveries across two simulations.** PostgreSQL recorded exactly one completed assignment per order. Neither run exceeded a rider’s two-slot capacity.
 
-FastAPI is the API gateway. It matches the HTTP method and path, applies request limits and correlation IDs, and invokes the matching service module. JWT dependencies authenticate users. Each module checks the resource owner. A single backend image runs four long-lived processes plus a one-shot migration. Only the worker looks for a rider. [HLD and capacity estimates](docs/HLD.md) · [LLD and database constraints](docs/LLD.md)
+| Run | Riders | Delivered | Elapsed | First offer p95 | Duplicate assignments | Capacity violations |
+|---|---:|---:|---:|---:|---:|---:|
+| [Evaluation workload](reports/audit300.json) | 100 | 300/300 | 49.40 s | 15.78 s | 0 | 0 |
+| [Simulator](reports/audit200.json) | 100 | 200/200 | 60.58 s | 1.22 s | 0 | 0 |
 
-## Run on Windows
+The 300-order run finished within the two-minute budget. With 200 slots available at once, some orders waited for capacity. First-offer time starts at READY and ends when a rider receives an offer. The simulator accelerates travel. Sustained operation at the design target of 50,000 orders per city per day remains unverified.
 
-### React frontend
+[Measurements and reproduction steps](reports/ASSESSMENT.md) · [Capacity estimates](docs/HLD.md)
 
-After local setup with evaluation enabled, run `docker compose build api frontend` and `docker compose --profile frontend --profile monitoring up -d --wait`. Open [Tomato Live](http://127.0.0.1:5173/). Follow the [four-role walkthrough](docs/FRONTEND.md) for customer checkout, restaurant acceptance, rider dispatch, the road map and admin sign-in.
+## Architecture
 
-![Restaurant directory](docs/screenshots/restaurants.png)
+[![Tomato Live high-level design showing HTTP routing, queued dispatch and live GPS tracking](docs/tomato-hld.svg)](docs/tomato-hld.svg)
 
-### Alternative single-page demo
+1. **Checkout.** FastAPI routes requests to the appropriate module. The customer submits an idempotency key. A verified mock payment lets the restaurant accept the order.
+2. **Dispatch.** The READY transaction writes an outbox event. A publisher sends it to RabbitMQ. Celery checks Redis for nearby online riders and PostgreSQL for free slots. The HTTP request finishes independently.
+3. **Acceptance.** The API locks the order and checks the deadline. Unique indexes protect the active order and each rider slot. A late acceptance returns HTTP 409 and the worker can offer the order to another rider.
+4. **Tracking.** The rider sends GPS every five seconds. Redis expires the heartbeat after 60 seconds of silence. Server-Sent Events (SSE) carry updated status, position and ETA to the customer.
 
-After local setup with evaluation actors enabled, run `docker compose --profile demo --profile monitoring up -d --wait`. Open [the guided delivery](http://127.0.0.1:8080/) beside [Grafana](http://127.0.0.1:3000/d/tomato). Keep the delivery tab open until completion. It holds the session tokens in memory. This optional local client uses the API gateway for all actions. Never enable the demo profile in production.
+[Open full-size diagram](docs/tomato-hld.svg) · [System design](docs/HLD.md) · [Database constraints](docs/LLD.md) · [Code walkthrough](docs/WALKTHROUGH.md)
 
-Click Place order, Pay with mock provider, Accept at restaurant and Mark food ready. The rider automatically accepts the queued offer. Click Pick up food, then Start rider movement. For 40 seconds the client posts simulated positions and the customer stream updates distance and ETA. Click Confirm delivery to release the slot. Try Ask support during the trip. Leaflet and OpenStreetMap require internet for street detail. Movement follows a cached Kolkata street route.
+## Run locally
 
-The original `.\demo.ps1` is an independent fast test. It finishes its own order. Grafana opens on Storefront. Choose Tests and simulations under Order source for the port 8080 demo, direct API requests and test runs. Set its time range to Last 5 minutes and refresh every 10 seconds. Use `docker compose --profile demo --profile monitoring stop` to stop all local services.
-
-Use Docker Desktop with Linux containers and Python 3.12. Run in PowerShell from the project root. Skip setup if `.env` already exists. The setup script creates random local secrets and refuses to overwrite a file.
+Use Docker Desktop with Linux containers and Python 3.12. In PowerShell, start from the repository root.
 
 ```powershell
 if (!(Test-Path .env)) { python setup.py }
-(Get-Content .env).Replace('ENABLE_EVAL_ACTORS=false','ENABLE_EVAL_ACTORS=true') | Set-Content -Encoding ascii .env
-docker compose build api
-docker compose up -d
-docker compose ps
-docker compose logs --tail 20 worker
-Invoke-RestMethod http://localhost:8000/health/ready
-docker compose exec api alembic current
 ```
 
-Migrations run at startup. To apply a new revision manually use `docker compose run --rm migrate alembic upgrade head`. Rebuild the image after editing code. Use `docker compose --profile monitoring down` to stop without deleting persistent data.
+Set `ENABLE_EVAL_ACTORS=true` in `.env` for the local demo. For live AI tool selection, set `GROQ_API_KEY`. Without a key the API uses the same order tools through a rule-based fallback. Keep evaluation hooks and demo credentials off public deployments.
 
-| Component | Port | Responsibility |
+```powershell
+docker compose build api frontend
+docker compose --profile frontend --profile monitoring up -d --wait
+Invoke-RestMethod http://localhost:8000/health/ready
+```
+
+[Storefront](http://127.0.0.1:5173/) · [Swagger UI](http://localhost:8000/docs) · [OpenAPI JSON](http://localhost:8000/openapi.json) · [Grafana](http://localhost:3000/d/tomato) · [Prometheus](http://localhost:9090)
+
+### Follow one order
+
+| Choose a restaurant and add dishes | Watch the rider approach |
+|---|---|
+| ![Restaurant menu and checkout](docs/screenshots/menu.png) | ![Customer tracking view](docs/screenshots/trip.png) |
+
+Keep one storefront tab open and switch roles in the header.
+
+1. **Customer** → Choose dishes, place the order and confirm mock payment.
+2. **Restaurant** → Accept the order and mark it ready.
+3. **Rider** → Accept within 30 seconds, pick up the food and start the ride.
+4. **Customer** → Watch the remaining route shrink. Ask “Where is my order?” or “Why is it late?”
+5. **Rider** → Confirm delivery. Open **Admin → This session** to review the trip.
+
+For a fleet map, create an operator with `docker compose exec api python -m app.create_admin`. Sign in under **Admin → Platform** in another tab before starting the ride. [Full demo guide](docs/FRONTEND.md)
+
+## Requirements
+
+All seven mandatory features, both additional deliverables and three bonus features were exercised locally. The [assessment report](reports/ASSESSMENT.md) records the test conditions and limitations.
+
+| Area | What was checked | Evidence |
 |---|---|---|
-| frontend, demo | localhost 5173 / 8080 | React storefront, role views and local payment client |
-| api | localhost 8000 | JWT, routing, orders, payment, support, SSE |
-| postgres | internal 5432 | Users, slots, orders, ledger, offers, history, outbox |
-| redis | internal 6379 | GPS, heartbeat, Pub/Sub, rate counters |
-| rabbitmq | internal 5672 / 15672 | Durable task transport and management |
-| publisher, worker, scheduler | internal | Publish, consume and schedule expiry |
-| prometheus, grafana | localhost 9090 / 3000 | Metrics history and panels |
-| production Caddy | 80 / 443 | HTTPS and streaming proxy |
+| M1 · Access | JWTs for four roles, ownership, validation and consistent errors | [Auth tests](tests/test_more.py) |
+| M2 · Orders | Legal transitions, cancellation and safe retries | [Order tests](tests/test_flow.py) |
+| M3 · Location | Redis GEO, offline exclusion after 60 seconds and recovery | [Location store](app/location.py) |
+| M4 · Dispatch | Nearest eligible rider, timeout, reassignment and parallel accepts | [Dispatch](app/dispatch.py) · [Race tests](tests/test_flow.py) |
+| M5 · Tracking | Live SSE positions and ETA changing from 13 to 4 to 0 minutes | [Tracking](app/main.py) · [Results](reports/ASSESSMENT.md) |
+| M6 · Payment | Signed webhook accepted, forgery rejected with 401, replay rejected with 409 | [Webhook](app/payments.py) |
+| M7 · Support | Live Groq selected tools for both questions. The API reads facts and classifies delays from order data. | [Live check](tests/live_support.py) · [Tools](app/support.py) |
+| G1 · Integration | Concurrent acceptance and capacity checks | [Test suite](tests/) |
+| G2 · Simulation | 200 orders with 100 moving riders | [Simulator](simulator/run.py) |
+| Bonus | Two-order batching, surge radius expansion and HTTP 429 rate limiting | [Checks](reports/ASSESSMENT.md) |
 
-### Configuration
+Batching and surge are opt-in. The simulation figures above use the standard dispatch configuration.
 
-Start with [.env.example](.env.example). Compose derives connection URLs from the generated passwords. Use URL-safe values. Set independent JWT and webhook secrets. Access tokens default to 120 minutes. GPS expires in 60 seconds, offers in 30 seconds and signature tolerance is 300 seconds. `DISPATCH_RADIUS_KM` defaults to 5 and `SPEED_KMH` to 22. The isolated evaluator needs its specified webhook secret and actor hook. Never use that known secret outside evaluation.
+## Grafana
 
-`ENABLE_RATE_LIMITING` enables fixed minute windows. Configure `LIMIT_LOGIN`, `LIMIT_REGISTER`, `LIMIT_ORDERS`, `LIMIT_LOCATION`, `LIMIT_ASK` and `LIMIT_ACTORS`. Optional surge and batching are disabled by default. Add `GROQ_API_KEY` to enable model selection. [Groq tool documentation](https://console.groq.com/docs/tool-use/overview).
+Open [Tomato Live operations](http://localhost:3000/d/tomato) as `admin` with your configured `GRAFANA_PASSWORD`. Select **Last 5 minutes** and a **10s** refresh. Use **Order source → Storefront** for frontend orders or **Tests and simulations** for API and simulator traffic.
+
+### Dispatch and rider capacity
+
+![Order totals, active riders, dispatch backlog, deliveries, assignment time and occupied slots](docs/screenshots/grafana-dispatch.png)
+
+These captures include both sources. Green represents sandbox history and yellow represents storefront activity on the split panels. One storefront rider comes online, occupies a slot and releases it. The higher sandbox total includes earlier tests.
+
+### Payments, GPS and support
+
+![Paid fraction, GPS write rate, API p95, expired offers, acceptance conflicts and AI requests](docs/screenshots/grafana-api.png)
+
+GPS traffic rises during movement and falls back to zero. The support counter rises by two. It counts calls to the API. The [live test](tests/live_support.py) separately verifies that Groq selected tools for both answers. GPS rate, API latency and support requests are shared service metrics.
+
+### Queue and live connections
+
+![Queue depth, dead events and the five-kilometre search radius](docs/screenshots/grafana-queue.png)
+
+| Customer stream | Reading the panels |
+|---|---|
+| ![SSE connections fall from one to zero](docs/screenshots/grafana-tracking.png) | One tracking connection closes. The queue and dead-event counters show no backlog at the sampled times. The search radius stays at 5 km. |
+
+[Dashboard definition](monitoring/dashboard.json) · [Monitoring configuration](monitoring/) · [Dispatch and payment assertions](tests/test_flow.py)
 
 ## HTTP contract
 
@@ -128,47 +151,39 @@ Only the customer can cancel before pickup. Cancellation closes active offers an
 
 ## Verification
 
-```powershell
-docker compose exec api ruff check --no-cache .
-docker compose exec api pytest -q -p no:cacheprovider tests/test_unit.py
-docker compose exec api pytest -q -p no:cacheprovider tests/test_flow.py tests/test_more.py tests/test_operations.py
-docker compose exec api python simulator/run.py --orders 200 --riders 100 --output /tmp/run200
-docker compose cp api:/tmp/run200.json reports/
-docker compose cp api:/tmp/run200.md reports/
-Start-Sleep 62
-docker compose exec api python simulator/run.py --orders 300 --riders 100 --duration 120 --output /tmp/run300
-docker compose cp api:/tmp/run300.json reports/
-docker compose cp api:/tmp/run300.md reports/
-```
+Follow the [isolated assessment commands](reports/ASSESSMENT.md) to run tests and simulations without adding orders to the storefront database. For the browser suite, see [frontend checks](docs/FRONTEND.md). The [CI workflow](.github/workflows/ci.yml) defines the automated checks.
 
-Use an isolated stack. Wait for prior simulated heartbeats to expire before repeating in the same area. The simulator stops at completion or the deadline and accelerates travel. It samples five SSE streams. Latency excludes streaming and client-side semaphore waits. Dispatch time includes waiting for capacity and acceptance. These are local measurements, taken before later tracking and support refinements.
+<details>
+<summary>Local services, configuration and alternative demo</summary>
 
-| Orders | Delivered | Seconds | Ignored then reassigned | Duplicate / over capacity | HTTP p50 / p95 / p99 ms |
-|---|---|---|---|---|---|
-| [200](reports/run200.json) | 200 | 58.16 | 2 | 0 / 0 | 231 / 1247 / 1705 |
-| [300](reports/run300.json) | 300 | 65.02 | 5 | 0 / 0 | 72 / 388 / 488 |
+| Component | Port | Responsibility |
+|---|---|---|
+| frontend, demo | localhost 5173 / 8080 | React storefront, role views and local payment client |
+| api | localhost 8000 | JWT, routing, orders, payment, support, SSE |
+| postgres | internal 5432 | Users, slots, orders, ledger, offers, history, outbox |
+| redis | internal 6379 | GPS, heartbeat, Pub/Sub, rate counters |
+| rabbitmq | internal 5672 / 15672 | Durable task transport and management |
+| publisher, worker, scheduler | internal | Publish, consume and schedule expiry |
+| prometheus, grafana | localhost 9090 / 3000 | Metrics history and panels |
+| production Caddy | 80 / 443 | HTTPS and streaming proxy |
 
-The [repeat 300-order run](reports/final300.json) with asynchronous SSE subscriptions delivered 300 in 55.1 seconds. Three ignored offers were reassigned. HTTP p95 was 286 ms. No duplicate assignment, capacity violation or HTTP failure was observed. Run `.\demo.ps1` for the walkthrough in one command.
+### Configuration
 
-## Monitoring and assessment
+Start with [.env.example](.env.example). Compose derives connection URLs from the generated passwords. Use URL-safe values. Set independent JWT and webhook secrets. Access tokens default to 120 minutes. GPS expires in 60 seconds, offers in 30 seconds and signature tolerance is 300 seconds. `DISPATCH_RADIUS_KM` defaults to 5 and `SPEED_KMH` to 22. The isolated evaluator needs its specified webhook secret and actor hook. Never use that known secret outside evaluation.
 
-Run `docker compose --profile monitoring up -d`. Use the Order source selector to switch between Storefront and Tests and simulations. Grafana local login is admin with `GRAFANA_PASSWORD` (default `local-demo-only`, change before deployment). Select **Tomato Live — Operations Command Centre**. [Prometheus](http://localhost:9090) scrapes `/metrics` every ten seconds. Gateway logs include request ID, route template and status. Counters reset on restart. Database gauges persist.
+`ENABLE_RATE_LIMITING` enables fixed minute windows. Configure `LIMIT_LOGIN`, `LIMIT_REGISTER`, `LIMIT_ORDERS`, `LIMIT_LOCATION`, `LIMIT_ASK` and `LIMIT_ACTORS`. Optional surge and batching are disabled by default. Add `GROQ_API_KEY` to enable model selection. [Groq tool documentation](https://console.groq.com/docs/tool-use/overview).
 
-| Goal | Source and route | Verification | Evidence |
-|---|---|---|---|
-| M1 | auth.py · /auth | test_auth | Local pass |
-| M2 | orders.py · /orders | test_flow, test_capacity | Local pass |
-| M3 | location.py · /location | test_expiry, test_flow | Local pass |
-| M4 | jobs.py, dispatch.py · /offers | test_capacity, test_repeated_message, outage.py | Local pass |
-| M5 | main.py · /track | test_flow | Local pass |
-| M6 | payments.py · /payments/webhook | test_flow | Local pass |
-| M7 | support.py · /support/ask | test_support, test_model_cannot_write_facts | Fallback and stub tested, Groq live pending |
-| G1 | tests/ | pytest commands above | Local pass, hosted CI pending |
-| G2 | simulator/ | HTTP simulations | Reports above |
-| Limits | main.py · /support/ask | test_rate_limit | Redis counter tested |
-| Surge | dispatch.py · /admin/dashboard | test_surge | Local pass, disabled by default |
-| Batching | dispatch.py · /offers | test_batch | Compatibility unit tested |
-| Monitoring | monitoring/ · /metrics | Prometheus query and Grafana dashboard API | Provisioning verified |
+### Alternative single-page demo
+
+After local setup with evaluation actors enabled, run `docker compose --profile demo --profile monitoring up -d --wait`. Open [the guided delivery](http://127.0.0.1:8080/) beside [Grafana](http://127.0.0.1:3000/d/tomato). Keep the delivery tab open until completion. It holds the session tokens in memory. This optional local client uses the API gateway for all actions. Never enable the demo profile in production.
+
+Click Place order, Pay with mock provider, Accept at restaurant and Mark food ready. The rider automatically accepts the queued offer. Click Pick up food, then Start rider movement. For 40 seconds the client posts simulated positions and the customer stream updates distance and ETA. Click Confirm delivery to release the slot. Try Ask support during the trip. Leaflet and OpenStreetMap require internet for street detail. Movement follows a cached Kolkata street route.
+
+The original `.\demo.ps1` is an independent fast test. It finishes its own order. Grafana opens on Storefront. Choose Tests and simulations under Order source for the port 8080 demo, direct API requests and test runs. Set its time range to Last 5 minutes and refresh every 10 seconds. Use `docker compose --profile demo --profile monitoring stop` to stop all local services.
+
+Stop the full local stack with `docker compose --profile frontend --profile monitoring down`. Named data volumes persist. See [deployment instructions](docs/DEPLOY.md) before public hosting.
+
+</details>
 
 ## Repository
 
@@ -181,8 +196,3 @@ Run `docker compose --profile monitoring up -d`. Use the Order source selector t
 The VM design has single points of failure. Further work includes managed failover, a server-managed catalogue, routing by road network, location retention controls, city partitioning and multi-restaurant checkout. See [operational limitations](docs/HLD.md).
 
 **Virat Krishna** · B.Tech Computer Science and Engineering · IIIT Kalyani · [GitHub](https://github.com/Virat292004)
-
-
-
-
-

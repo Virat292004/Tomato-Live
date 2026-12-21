@@ -1,5 +1,7 @@
 # System boundaries and operating model
 
+[![Tomato Live request routing, asynchronous dispatch and live tracking](tomato-hld.svg)](tomato-hld.svg)
+
 The customer needs a quick acknowledgement, a single delivery and accurate progress. A restaurant must see a successful payment first. A rider needs an actionable, time-limited offer within their capacity. PostgreSQL arbitrates conflicts across processes. Queue delivery can repeat. A reconnecting client must be able to reconstruct current progress.
 
 ## Container topology

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" role="img" aria-labelledby="title">
+<title id="title">Tomato Live dispatch architecture</title>
+<defs><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#37516a"/></marker><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#d95321"/></marker></defs>
+<rect width="1280" height="820" fill="#f6f8fb"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#182e46">
+<text x="36" y="49" font-size="31" font-weight="700">Tomato Live  /  High-level design</text>
+<text x="38" y="81" font-size="18">One FastAPI gateway routes requests. A separate worker finds a rider when food is ready.</text>
+<text x="36" y="132" font-weight="700" font-size="16" letter-spacing="1.8" fill="#526980">01    HTTP REQUESTS</text>
+<g transform="translate(36 152)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
+<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Clients</text><text x="130" y="63" font-size="17">Customer • Restaurant</text><text x="130" y="87" font-size="17">Rider • Admin</text></g></g>
+<g transform="translate(352 152)"><rect width="260" height="110" rx="14" fill="#1e4972" stroke="#1e4972"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">FastAPI gateway</text><text x="130" y="63" font-size="17">JWT • Request limits</text><text x="130" y="87" font-size="17">Routing • Request IDs</text></g></g>
+<g transform="translate(668 152)"><rect width="260" height="110" rx="14" fill="#1e4972" stroke="#1e4972"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Order API</text><text x="130" y="63" font-size="17">Verify payment signature</text><text x="130" y="87" font-size="17">Save status + event</text></g></g>
+<g transform="translate(984 152)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
+<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">PostgreSQL</text><text x="130" y="63" font-size="17">Orders • History • Outbox</text><text x="130" y="87" font-size="17">Offers • Rider slots</text></g></g>
+<path d="M296 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M612 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M928 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<text x="510" y="332" font-weight="700" font-size="16" letter-spacing="1.8" fill="#526980">02    DISPATCH    /    QUEUED TASKS</text>
+<g transform="translate(984 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Outbox publisher</text><text x="130" y="63" font-size="17">Read committed events</text><text x="130" y="87" font-size="17">Publish READY tasks</text></g></g>
+<g transform="translate(668 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">RabbitMQ</text><text x="130" y="63" font-size="17">Dispatch tasks</text><text x="130" y="87" font-size="17">Scheduled retries</text></g></g>
+<g transform="translate(352 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Celery worker</text><text x="130" y="63" font-size="17">Rank nearby riders</text><text x="130" y="87" font-size="17">Check capacity</text></g></g>
+<g transform="translate(36 352)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
+<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Rider offer</text><text x="130" y="63" font-size="17">30 seconds to accept</text><text x="130" y="87" font-size="17">Timeout → try next rider</text></g></g>
+<path d="M1114 262v87" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
+<path d="M984 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
+<path d="M668 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
+<path d="M352 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
+<path d="M166 352v-87" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M482 462v87" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M352 206H325V510H166V549" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<g transform="translate(36 552)"><rect width="260" height="110" rx="14" fill="#09695e" stroke="#09695e"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Rider API</text><text x="130" y="63" font-size="17">GPS every 5 seconds</text><text x="130" y="87" font-size="17">Accept under DB lock</text></g></g>
+<g transform="translate(352 552)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
+<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Redis</text><text x="130" y="63" font-size="17">GEO • 60 s heartbeat</text><text x="130" y="87" font-size="17">Pub/Sub • Rate limits</text></g></g>
+<g transform="translate(668 552)"><rect width="260" height="110" rx="14" fill="#09695e" stroke="#09695e"/>
+<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Tracking API</text><text x="130" y="63" font-size="17">SSE snapshots</text><text x="130" y="87" font-size="17">Status • GPS • ETA</text></g></g>
+<g transform="translate(984 552)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
+<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Customer map</text><text x="130" y="63" font-size="17">Live rider position</text><text x="130" y="87" font-size="17">Remaining route</text></g></g>
+<path d="M296 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M612 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
+<path d="M928 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/><text x="668" y="522" font-size="16" font-weight="700" letter-spacing="1.8" fill="#526980">03    LIVE TRACKING</text>
+<rect x="36" y="701" width="1208" height="87" rx="14" fill="#e6edf5"/>
+<text x="60" y="736" font-size="18"><tspan font-weight="700">Support</tspan>   •   Groq selects tools → API reads order facts from PostgreSQL and Redis</text>
+<text x="60" y="766" font-size="18"><tspan font-weight="700">Monitoring</tspan>   •   FastAPI /metrics → Prometheus → Grafana</text></g></svg>
