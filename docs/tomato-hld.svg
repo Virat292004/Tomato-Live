@@ -1,49 +1,98 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" role="img" aria-labelledby="title">
-<title id="title">Tomato Live dispatch architecture</title>
-<defs><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#37516a"/></marker><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#d95321"/></marker></defs>
-<rect width="1280" height="820" fill="#f6f8fb"/>
-<g font-family="Segoe UI,Arial,sans-serif" fill="#182e46">
-<text x="36" y="49" font-size="31" font-weight="700">Tomato Live  /  High-level design</text>
-<text x="38" y="81" font-size="18">One FastAPI gateway routes requests. A separate worker finds a rider when food is ready.</text>
-<text x="36" y="132" font-weight="700" font-size="16" letter-spacing="1.8" fill="#526980">01    HTTP REQUESTS</text>
-<g transform="translate(36 152)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
-<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Clients</text><text x="130" y="63" font-size="17">Customer • Restaurant</text><text x="130" y="87" font-size="17">Rider • Admin</text></g></g>
-<g transform="translate(352 152)"><rect width="260" height="110" rx="14" fill="#1e4972" stroke="#1e4972"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">FastAPI gateway</text><text x="130" y="63" font-size="17">JWT • Request limits</text><text x="130" y="87" font-size="17">Routing • Request IDs</text></g></g>
-<g transform="translate(668 152)"><rect width="260" height="110" rx="14" fill="#1e4972" stroke="#1e4972"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Order API</text><text x="130" y="63" font-size="17">Verify payment signature</text><text x="130" y="87" font-size="17">Save status + event</text></g></g>
-<g transform="translate(984 152)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
-<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">PostgreSQL</text><text x="130" y="63" font-size="17">Orders • History • Outbox</text><text x="130" y="87" font-size="17">Offers • Rider slots</text></g></g>
-<path d="M296 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M612 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M928 207h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<text x="510" y="332" font-weight="700" font-size="16" letter-spacing="1.8" fill="#526980">02    DISPATCH    /    QUEUED TASKS</text>
-<g transform="translate(984 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Outbox publisher</text><text x="130" y="63" font-size="17">Read committed events</text><text x="130" y="87" font-size="17">Publish READY tasks</text></g></g>
-<g transform="translate(668 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">RabbitMQ</text><text x="130" y="63" font-size="17">Dispatch tasks</text><text x="130" y="87" font-size="17">Scheduled retries</text></g></g>
-<g transform="translate(352 352)"><rect width="260" height="110" rx="14" fill="#a63d1c" stroke="#a63d1c"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Celery worker</text><text x="130" y="63" font-size="17">Rank nearby riders</text><text x="130" y="87" font-size="17">Check capacity</text></g></g>
-<g transform="translate(36 352)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
-<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Rider offer</text><text x="130" y="63" font-size="17">30 seconds to accept</text><text x="130" y="87" font-size="17">Timeout → try next rider</text></g></g>
-<path d="M1114 262v87" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
-<path d="M984 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
-<path d="M668 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
-<path d="M352 407h-53" stroke="#d95321" stroke-width="2.5" stroke-dasharray="7 4" fill="none" marker-end="url(#a1)"/>
-<path d="M166 352v-87" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M482 462v87" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M352 206H325V510H166V549" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<g transform="translate(36 552)"><rect width="260" height="110" rx="14" fill="#09695e" stroke="#09695e"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Rider API</text><text x="130" y="63" font-size="17">GPS every 5 seconds</text><text x="130" y="87" font-size="17">Accept under DB lock</text></g></g>
-<g transform="translate(352 552)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
-<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Redis</text><text x="130" y="63" font-size="17">GEO • 60 s heartbeat</text><text x="130" y="87" font-size="17">Pub/Sub • Rate limits</text></g></g>
-<g transform="translate(668 552)"><rect width="260" height="110" rx="14" fill="#09695e" stroke="#09695e"/>
-<g text-anchor="middle" fill="white"><text x="130" y="34" font-size="21" font-weight="700">Tracking API</text><text x="130" y="63" font-size="17">SSE snapshots</text><text x="130" y="87" font-size="17">Status • GPS • ETA</text></g></g>
-<g transform="translate(984 552)"><rect width="260" height="110" rx="14" fill="white" stroke="#9fb1c3"/>
-<g text-anchor="middle" fill="#182e46"><text x="130" y="34" font-size="21" font-weight="700">Customer map</text><text x="130" y="63" font-size="17">Live rider position</text><text x="130" y="87" font-size="17">Remaining route</text></g></g>
-<path d="M296 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M612 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/>
-<path d="M928 607h53" stroke="#37516a" stroke-width="2.5"  fill="none" marker-end="url(#a0)"/><text x="668" y="522" font-size="16" font-weight="700" letter-spacing="1.8" fill="#526980">03    LIVE TRACKING</text>
-<rect x="36" y="701" width="1208" height="87" rx="14" fill="#e6edf5"/>
-<text x="60" y="736" font-size="18"><tspan font-weight="700">Support</tspan>   •   Groq selects tools → API reads order facts from PostgreSQL and Redis</text>
-<text x="60" y="766" font-size="18"><tspan font-weight="700">Monitoring</tspan>   •   FastAPI /metrics → Prometheus → Grafana</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 957" width="1400" height="957" role="img" aria-labelledby="title">
+<title id="title">Tomato Live — requests through FastAPI, data stores and queued rider dispatch</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#354c66"/></marker></defs>
+<rect width="1400" height="957" fill="#f6f9fc"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#102d4d">
+<text x="40" y="48" text-anchor="start" font-size="31" font-weight="700" fill="#102d4d">TOMATO LIVE  —  High-level design</text>
+<text x="40" y="80" text-anchor="start" font-size="19" font-weight="400" fill="#48637e">Order placement  /  Asynchronous dispatch  /  Live tracking</text>
+<rect x="40" y="114" width="230" height="120" fill="white" rx="15" stroke="#90a5bb" stroke-width="2"/>
+<text x="155" y="151" text-anchor="middle" font-size="22" font-weight="700" fill="#102d4d">React client</text>
+<text x="155" y="180" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">Customer • Restaurant</text>
+<text x="155" y="207" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">Rider • Admin</text>
+<path d="M270 174H409" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<text x="340" y="158" text-anchor="middle" font-size="16" font-weight="400" fill="#102d4d">HTTP / SSE</text>
+<rect x="412" y="110" width="695" height="128" fill="#cc490e" rx="15" stroke="#cc490e" stroke-width="2"/>
+<text x="759.5" y="152" text-anchor="middle" font-size="25" font-weight="700" fill="white">API GATEWAY   ·   FastAPI  :8000</text>
+<text x="759.5" y="182" text-anchor="middle" font-size="16" font-weight="400" fill="white">JWT authentication   •   Validation   •   Rate limits   •   Request IDs</text>
+<text x="759.5" y="212" text-anchor="middle" font-size="16" font-weight="400" fill="white">Routes requests to six modules inside one API process</text>
+<rect x="1196" y="114" width="164" height="120" fill="white" rx="15" stroke="#90a5bb" stroke-width="2"/>
+<text x="1278" y="151" text-anchor="middle" font-size="20" font-weight="700" fill="#102d4d">Mock pay</text>
+<text x="1278" y="180" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">Signed</text>
+<text x="1278" y="205" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">webhook</text>
+<path d="M1196 174H1110" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M760 239V278M140 278H1260" stroke="#354c66" stroke-width="2.4" fill="none" />
+<path d="M140 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="40" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="140" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Orders</text>
+<text x="140" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">Create • Cancel</text>
+<text x="140" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Kitchen status</text>
+<path d="M140 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M364 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="264" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="364" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Payments</text>
+<text x="364" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">Verify HMAC</text>
+<text x="364" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Record payment</text>
+<path d="M364 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M588 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="488" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="588" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Riders</text>
+<text x="588" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">GPS • Offers</text>
+<text x="588" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Accept a slot</text>
+<path d="M588 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M812 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="712" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="812" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Tracking</text>
+<text x="812" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">SSE snapshots</text>
+<text x="812" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Position • ETA</text>
+<path d="M812 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1036 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="936" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="1036" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Support</text>
+<text x="1036" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">Groq tool calls</text>
+<text x="1036" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Delay reasons</text>
+<path d="M1036 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1260 278V317" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="1160" y="320" width="200" height="110" fill="#125a96" rx="15" stroke="#125a96" stroke-width="2"/>
+<text x="1260" y="353" text-anchor="middle" font-size="21" font-weight="700" fill="white">Admin</text>
+<text x="1260" y="383" text-anchor="middle" font-size="16" font-weight="400" fill="white">Fleet • Orders</text>
+<text x="1260" y="413" text-anchor="middle" font-size="16" font-weight="400" fill="white">Operations</text>
+<path d="M1260 431V468" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="40" y="471" width="1320" height="154" fill="white" rx="15" stroke="#90a5bb" stroke-width="2"/>
+<text x="65" y="503" text-anchor="start" font-size="17" font-weight="700" fill="#102d4d">SHARED DATA LAYER</text>
+<rect x="65" y="518" width="624" height="88" fill="#eaf3ff" rx="15" stroke="#86add6" stroke-width="2"/>
+<text x="377" y="553" text-anchor="middle" font-size="22" font-weight="700" fill="#102d4d">PostgreSQL</text>
+<text x="377" y="583" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">Orders, payments, rider slots, offer deadlines and outbox</text>
+<rect x="711" y="518" width="624" height="88" fill="#eaf7f2" rx="15" stroke="#88bba3" stroke-width="2"/>
+<text x="1023" y="553" text-anchor="middle" font-size="22" font-weight="700" fill="#102d4d">Redis</text>
+<text x="1023" y="583" text-anchor="middle" font-size="17" font-weight="400" fill="#102d4d">GEO index, heartbeat TTL, Pub/Sub and rate limits</text>
+<path d="M180 625V677" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1220 680V628" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<text x="700" y="658" text-anchor="middle" font-size="17" font-weight="700" fill="#102d4d">ASYNCHRONOUS DISPATCH   •   READY events and scheduled retries</text>
+<rect x="40" y="680" width="338" height="106" fill="#105980" rx="15" stroke="#105980" stroke-width="2"/>
+<text x="209" y="711" text-anchor="middle" font-size="20" font-weight="700" fill="white">Publisher + Celery Beat</text>
+<text x="209" y="741" text-anchor="middle" font-size="16" font-weight="400" fill="white">Read committed outbox events</text>
+<text x="209" y="771" text-anchor="middle" font-size="16" font-weight="400" fill="white">Schedule expiry checks</text>
+<path d="M378 733H474" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="477" y="680" width="352" height="106" fill="#cc490e" rx="15" stroke="#cc490e" stroke-width="2"/>
+<text x="653" y="711" text-anchor="middle" font-size="20" font-weight="700" fill="white">RabbitMQ</text>
+<text x="653" y="741" text-anchor="middle" font-size="16" font-weight="400" fill="white">Durable task queue</text>
+<text x="653" y="771" text-anchor="middle" font-size="16" font-weight="400" fill="white">Dispatch • Expiry • Retry</text>
+<path d="M829 733H926" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="929" y="680" width="431" height="106" fill="#105980" rx="15" stroke="#105980" stroke-width="2"/>
+<text x="1144.5" y="711" text-anchor="middle" font-size="20" font-weight="700" fill="white">Celery worker</text>
+<text x="1144.5" y="741" text-anchor="middle" font-size="16" font-weight="400" fill="white">Find the nearest eligible rider</text>
+<text x="1144.5" y="771" text-anchor="middle" font-size="16" font-weight="400" fill="white">Reserve a slot and issue a 30-second offer</text>
+<rect x="40" y="832" width="1320" height="90" fill="white" rx="15" stroke="#90a5bb" stroke-width="2"/>
+<text x="161" y="885" text-anchor="middle" font-size="18" font-weight="700" fill="#102d4d">OBSERVABILITY</text>
+<rect x="317" y="843" width="300" height="68" fill="#edf3fa" rx="15" stroke="#edf3fa" stroke-width="2"/>
+<text x="467" y="871" text-anchor="middle" font-size="20" font-weight="700" fill="#102d4d">FastAPI</text>
+<text x="467" y="896" text-anchor="middle" font-size="16" font-weight="400" fill="#102d4d">/metrics</text>
+<path d="M617 877h56" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="677" y="843" width="300" height="68" fill="#edf3fa" rx="15" stroke="#edf3fa" stroke-width="2"/>
+<text x="827" y="871" text-anchor="middle" font-size="20" font-weight="700" fill="#102d4d">Prometheus</text>
+<text x="827" y="896" text-anchor="middle" font-size="16" font-weight="400" fill="#102d4d">Scrape every 10 s</text>
+<path d="M977 877h56" stroke="#354c66" stroke-width="2.4" fill="none" marker-end="url(#arrow)"/>
+<rect x="1037" y="843" width="300" height="68" fill="#edf3fa" rx="15" stroke="#edf3fa" stroke-width="2"/>
+<text x="1187" y="871" text-anchor="middle" font-size="20" font-weight="700" fill="#102d4d">Grafana</text>
+<text x="1187" y="896" text-anchor="middle" font-size="16" font-weight="400" fill="#102d4d">Operations dashboard</text>
+</g></svg>

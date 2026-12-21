@@ -25,10 +25,34 @@ The 300-order run finished within the two-minute budget. With 200 slots availabl
 
 [![Tomato Live high-level design showing HTTP routing, queued dispatch and live GPS tracking](docs/tomato-hld.svg)](docs/tomato-hld.svg)
 
-1. **Checkout.** FastAPI routes requests to the appropriate module. The customer submits an idempotency key. A verified mock payment lets the restaurant accept the order.
-2. **Dispatch.** The READY transaction writes an outbox event. A publisher sends it to RabbitMQ. Celery checks Redis for nearby online riders and PostgreSQL for free slots. The HTTP request finishes independently.
-3. **Acceptance.** The API locks the order and checks the deadline. Unique indexes protect the active order and each rider slot. A late acceptance returns HTTP 409 and the worker can offer the order to another rider.
-4. **Tracking.** The rider sends GPS every five seconds. Redis expires the heartbeat after 60 seconds of silence. Server-Sent Events (SSE) carry updated status, position and ETA to the customer.
+The React client sends requests to **FastAPI on port 8000**. The gateway routes each request to a module in the same application. Orders, payments, riders, tracking, support and admin share one API process. The outbox publisher, scheduler and Celery worker run separately, so checkout can finish without waiting for a rider.
+
+PostgreSQL owns order history and rider capacity. Redis keeps recent GPS fixes and expires a silent rider’s heartbeat after 60 seconds. Groq selects support tools, while the API reads the actual order facts. Prometheus scrapes the gateway and Grafana displays the resulting metrics.
+
+### What happens when food is ready?
+
+```mermaid
+flowchart LR
+    Kitchen[Restaurant] -->|Mark ready| API[FastAPI]
+    API -->|Save READY and event| DB[(PostgreSQL)]
+    DB -->|Outbox| P[Publisher]
+    P --> Q{{RabbitMQ}}
+    Q --> W[Celery worker]
+    GPS[Rider GPS] -->|Every 5 s via API| R[(Redis GEO)]
+    R -->|Nearby online riders| W
+    W --> S{Free slot?}
+    S -->|No| Retry[Schedule retry]
+    Retry --> Q
+    S -->|Yes| O[Offer to nearest rider]
+    O --> A{Accepted in 30 s?}
+    A -->|Timeout| Retry
+    A -->|Yes| Lock[Commit assignment]
+    Lock --> T[Tracking API]
+    R -->|Live fixes| T
+    T -->|SSE| C[Customer map and ETA]
+```
+
+The worker reserves a slot before sending the offer. On acceptance, the API locks the order and checks the deadline. Unique indexes prevent two active assignments for one order or two orders occupying the same rider slot. A late acceptance returns HTTP 409. After timeout the worker tries another eligible rider.
 
 [Open full-size diagram](docs/tomato-hld.svg) · [System design](docs/HLD.md) · [Database constraints](docs/LLD.md) · [Code walkthrough](docs/WALKTHROUGH.md)
 
@@ -52,10 +76,6 @@ Invoke-RestMethod http://localhost:8000/health/ready
 
 ### Follow one order
 
-| Choose a restaurant and add dishes | Watch the rider approach |
-|---|---|
-| ![Restaurant menu and checkout](docs/screenshots/menu.png) | ![Customer tracking view](docs/screenshots/trip.png) |
-
 Keep one storefront tab open and switch roles in the header.
 
 1. **Customer** → Choose dishes, place the order and confirm mock payment.
@@ -63,6 +83,26 @@ Keep one storefront tab open and switch roles in the header.
 3. **Rider** → Accept within 30 seconds, pick up the food and start the ride.
 4. **Customer** → Watch the remaining route shrink. Ask “Where is my order?” or “Why is it late?”
 5. **Rider** → Confirm delivery. Open **Admin → This session** to review the trip.
+
+### One delivery in five screens
+
+Follow the same ₹380 order from Park Street Kitchen across the four roles. Select any screenshot to open it at full size.
+
+| Customer · Review the bag | Restaurant · Prepare the order |
+|---|---|
+| [![Chicken biryani and mishti doi in the customer bag](docs/screenshots/cart.png)](docs/screenshots/cart.png) | [![Kitchen ticket after acceptance with the Mark food ready action](docs/screenshots/kitchen.png)](docs/screenshots/kitchen.png) |
+
+**Rider · Pickup** — After accepting the offer, the rider sees the pickup action, route and order details.
+
+[![Assigned rider with the pickup route and order details](docs/screenshots/rider.png)](docs/screenshots/rider.png)
+
+**Customer · Live tracking** — The bike moves along the road as the remaining red line shortens. The support answer below the map uses the order’s last GPS fix.
+
+[![Customer map, ETA, order timeline and support answer](docs/screenshots/live.png)](docs/screenshots/live.png)
+
+**Admin · This session** — The operator can compare the paid amount, assignment time and accepted offer with the rider’s current position.
+
+[![Session operations showing the same delivery and rider position](docs/screenshots/admin.png)](docs/screenshots/admin.png)
 
 For a fleet map, create an operator with `docker compose exec api python -m app.create_admin`. Sign in under **Admin → Platform** in another tab before starting the ride. [Full demo guide](docs/FRONTEND.md)
 
