@@ -13,7 +13,8 @@ def flag(name):
 
 
 engine = create_engine(
-    env("DATABASE_URL"), pool_pre_ping=True, pool_size=15, max_overflow=25
+    env("DATABASE_URL"), pool_pre_ping=True,
+    pool_size=int(env("DB_POOL_SIZE", "15")), max_overflow=int(env("DB_OVERFLOW", "25"))
 )
 cache = redis.Redis.from_url(
     env("REDIS_URL"), decode_responses=True, socket_timeout=5, socket_connect_timeout=2

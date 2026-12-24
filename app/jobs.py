@@ -63,7 +63,7 @@ if __name__ == "__main__":
     while True:
         try:
             if not publish():
-                time.sleep(0.15)
+                time.sleep(float(env("DB_POLL_SECONDS", "0.15")))
         except Exception:
             logging.exception("publish failed")
             time.sleep(2)
