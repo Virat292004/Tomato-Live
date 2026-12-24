@@ -1,11 +1,11 @@
 import hashlib
 import json
 from typing import Literal
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Depends
 from pydantic import BaseModel, Field
 from .fastdb import encode, order_result
 from .core import transaction, Point, public
-from .auth import User, role
+from .auth import User, role, subject
 from .location import snapshot
 
 router = APIRouter(prefix="/api/orders")
@@ -26,24 +26,25 @@ class Change(BaseModel):
 @router.post("")
 async def place(
     body: NewOrder,
-    user: User,
+    uid: str = Depends(subject),
     key: str | None = Header(None, alias="Idempotency-Key", min_length=1, max_length=200),
 ):
-    role(user, "CUSTOMER")
     digest = hashlib.sha256(
         json.dumps(body.model_dump(), sort_keys=True).encode()
     ).hexdigest()
     return await order_result(
-        "select place_order($1,$2,$3,$4,$5,$6,$7)",
-        user["id"], body.restaurant_id, body.total,
+        """select case when role='CUSTOMER' then place_order($1,$2,$3,$4,$5,$6,$7) end
+           from users where id=$1 and enabled""",
+        uid, body.restaurant_id, body.total,
         encode(body.delivery and body.delivery.model_dump()), encode(body.items), key, digest,
     )
 
 
 @router.post("/{id}/status")
-async def change(id: str, body: Change, user: User):
+async def change(id: str, body: Change, uid: str = Depends(subject)):
     return await order_result(
-        "select change_order($1,$2,$3,$4)", id, user["id"], body.status, body.reason
+        # change_order checks the role, ownership and transition under the order lock.
+        "select change_order($1,$2,$3,$4) from users where id=$2 and enabled", id, uid, body.status, body.reason
     )
 
 

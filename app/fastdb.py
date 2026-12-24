@@ -43,6 +43,9 @@ async def order_result(sql, *params):
         if error.detail in ("403", "404", "409"):
             require(False, int(error.detail), error.message)
         raise
+    # Guarded statements return no row for inactive users and NULL for a role mismatch.
+    require(row is not None, 401, "Inactive account")
+    require(row[0] is not None, 403, "Forbidden")
     return Response(row[0], media_type="application/json")
 
 

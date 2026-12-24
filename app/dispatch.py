@@ -47,9 +47,12 @@ def availability(id: str, user: User):
 
 
 @router.post("/offers/{offerId}/accept")
-async def accept(id: str, offerId: str, user: User):
-    role(user, "RIDER", id)
-    return await order_result("select take_offer($1,$2)", id, offerId)
+async def accept(id: str, offerId: str, uid: str = Depends(subject)):
+    require(uid == id, 403, "Forbidden")
+    return await order_result(
+        """select case when role='RIDER' then take_offer($1,$2) end
+           from users where id=$1 and enabled""", uid, offerId
+    )
 
 
 def compatible(a, b):
