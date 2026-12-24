@@ -7,8 +7,8 @@ import time
 env = os.environ
 if ".pooler.supabase.com:" in env["DATABASE_URL"]:
     env["DB_POOL_SIZE"] = "4"
-    env["DB_OVERFLOW"] = "2"
-    env["DB_POLL_SECONDS"] = "1"
+    env["DB_OVERFLOW"] = "1"
+env["RENDER_OUTBOX_WORKER"] = "true"
 env["DATABASE_URL"] = env["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1)
 env["CELERY_BROKER_URL"] = env["REDIS_URL"]
 subprocess.run(["alembic", "upgrade", "head"], check=True)
@@ -26,10 +26,8 @@ def stop(*args):
 signal.signal(signal.SIGTERM, stop)
 try:
     for cmd in [
-        "python -m app.jobs",
-        "celery -A app.jobs:queue beat -s /tmp/tomato-beat",
-        "celery -A app.jobs:queue worker --pool=threads --concurrency=4 --without-gossip --without-mingle",
-        "uvicorn app.render_demo:app --host 0.0.0.0 --port " + env.get("PORT", "10000"),
+        "python -m app.outbox_worker",
+        "uvicorn app.render_demo:app --no-access-log --host 0.0.0.0 --port " + env.get("PORT", "10000"),
     ]:
         children.append(subprocess.Popen(cmd.split()))
     while all(child.poll() is None for child in children):

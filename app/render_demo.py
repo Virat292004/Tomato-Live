@@ -4,20 +4,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.auth import User, role
-from app.core import flag, require, transaction
+from app.core import flag, require
 from app.main import app
 from app.payments import process, verify
 from simulator.payment import signed
 from simulator.route import itinerary
 
 
-@app.middleware("http")
-async def channel(request: Request, call_next):
-    if request.headers.get("x-demo") == "1" and request.headers.get("x-automation") != "1":
-        request.scope["headers"] = [
-            pair for pair in request.scope["headers"] if pair[0] != b"x-tomato-channel"
-        ] + [(b"x-tomato-channel", b"storefront")]
-    return await call_next(request)
+app.state.hosted_demo = True
 
 
 @app.get("/api/demo-route", include_in_schema=False)
@@ -30,14 +24,16 @@ class Checkout(BaseModel):
 
 
 @app.post("/api/pay", include_in_schema=False)
-def pay(body: Checkout, user: User, request: Request):
+async def pay(body: Checkout, user: User, request: Request):
     require(flag("ENABLE_EVAL_ACTORS") and request.headers.get("x-demo") == "1", 403, "Demo only")
     role(user, "CUSTOMER")
-    with transaction() as db:
-        order = db.order(body.id, user)
-        require(order.storefront or request.headers.get("x-automation") == "1", 403, "Demo orders only")
-    event = signed(order.id, order.total)
-    return process(verify(event["content"], event["headers"]["X-Signature"]))
+    from app.fastdb import fetch
+    order = await fetch("select storefront,total from orders where id=$1 and customer_id=$2",
+                        body.id, user["id"])
+    require(order and (order["storefront"] or request.headers.get("x-automation") == "1"),
+            403, "Demo orders only")
+    event = signed(body.id, order["total"])
+    return await process(verify(event["content"], event["headers"]["X-Signature"]))
 
 
 app.mount("/", StaticFiles(directory="public", html=True), name="storefront")

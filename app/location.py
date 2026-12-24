@@ -3,14 +3,16 @@ import time
 import math
 from .core import cache, env, require, Point
 from redis.exceptions import RedisError
+from redis.asyncio import Redis
 from simulator.route import remaining
 
+live_cache = Redis.from_url(env("REDIS_URL"), socket_timeout=5, socket_connect_timeout=2)
 
 class Ping(Point):
     timestamp: float | None = None
 
 
-def ping(uid, p):
+def ping_args(uid, p):
     now = time.time()
     stamp = getattr(p, "timestamp", None)
     if stamp is None:
@@ -18,7 +20,7 @@ def ping(uid, p):
     ttl = int(env("RIDER_OFFLINE_SECONDS", "60"))
     require(now - ttl < stamp <= now + 2, 422, "Stale or future ping")
     value = json.dumps(dict(lat=p.lat, lng=p.lng, timestamp=stamp))
-    ok = cache.eval(
+    return (
         """
  local last=redis.call('get',KEYS[1])
  if last and cjson.decode(last).timestamp>=tonumber(ARGV[1]) then return 0 end
@@ -36,8 +38,18 @@ def ping(uid, p):
         value,
         max(1, int(1000 * (ttl + min(0, stamp - now)))),
     )
-    require(ok, 409, "Out of order ping")
-    return json.loads(value)
+
+
+def ping(uid, p):
+    args = ping_args(uid, p)
+    require(cache.eval(*args), 409, "Out of order ping")
+    return json.loads(args[-2])
+
+
+async def live_ping(uid, p):
+    args = ping_args(uid, p)
+    require(await live_cache.eval(*args), 409, "Out of order ping")
+    return args[-2]
 
 
 def distance(a, b):

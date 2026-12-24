@@ -1,30 +1,31 @@
-from fastapi import APIRouter
-from .auth import User, role
-from .core import transaction, cache, env, require, public, flag
-from .location import ping, Ping, distance
+from fastapi import APIRouter, Depends
+from .auth import User, role, subject
+from fastapi.responses import Response
+from .fastdb import fetch, order_result
+from .core import transaction, cache, env, flag, require
+from .location import live_ping, Ping, distance
 
 router = APIRouter(prefix="/api/riders/{id}")
 
 
 @router.post("/location")
-def update(id: str, body: Ping, user: User):
+async def update(id: str, body: Ping, user: User):
     role(user, "RIDER", id)
-    return ping(id, body)
+    return Response(await live_ping(id, body), media_type="application/json")
 
 
 @router.get("/offers")
-def offers(id: str, user: User):
-    role(user, "RIDER", id)
-    with transaction() as db:
-        return {
-            "offers": [
-                dict(r)
-                for r in db.all(
-                    "select id offer_id,order_id from offers where rider_id=%s and status='PENDING' and expires>clock_timestamp()",
-                    id,
-                )
-            ]
-        }
+async def offers(id: str, uid: str = Depends(subject)):
+    # Check the authenticated, enabled rider in the same query as the poll.
+    row = await fetch("""
+        select role, (select json_build_object('offers',coalesce(json_agg(
+            json_build_object('offer_id',id,'order_id',order_id)), '[]'::json))
+        from offers where rider_id=$1 and status='PENDING' and expires>clock_timestamp())
+        from users where id=$1 and enabled
+    """, uid)
+    require(row, 401, "Inactive account")
+    require(uid == id and row["role"] == "RIDER", 403, "Forbidden")
+    return Response(row[1], media_type="application/json")
 
 
 @router.get("/availability")
@@ -46,36 +47,9 @@ def availability(id: str, user: User):
 
 
 @router.post("/offers/{offerId}/accept")
-def accept(id: str, offerId: str, user: User):
+async def accept(id: str, offerId: str, user: User):
     role(user, "RIDER", id)
-    with transaction() as db:
-        ref = db.one(
-            "select order_id from offers where id=%s and rider_id=%s", offerId, id
-        )
-        require(ref, 404, "Unknown offer")
-        order = db.one("select * from orders where id=%s for update", ref.order_id)
-        offer = db.one("select * from offers where id=%s for update", offerId)
-        if offer.status == "ACCEPTED" and order.rider_id == id:
-            return public(order)
-        require(
-            order.status == "READY" and order.rider_id is None, 409, "Unavailable order"
-        )
-        require(
-            db.one(
-                "update offers set status='ACCEPTED' where id=%s and status='PENDING' and expires>clock_timestamp() returning id",
-                offerId,
-            ),
-            409,
-            "Invalid or expired offer",
-        )
-        db.event(order.id, "rider.assigned")
-        return public(
-            db.one(
-                "update orders set rider_id=%s,assigned_at=clock_timestamp(),updated_at=clock_timestamp() where id=%s returning *",
-                id,
-                order.id,
-            )
-        )
+    return await order_result("select take_offer($1,$2)", id, offerId)
 
 
 def compatible(a, b):
@@ -109,6 +83,30 @@ def reserve(db, order, attempt):
     ids = nearby(order, radius)
     if not ids:
         return
+    if not flag("ENABLE_BATCHING"):
+        # Claim only the first eligible, unlocked rider. The unique indexes
+        # arbitrate a slot that changed between the snapshot and this insert.
+        selected = db.one("""
+            select u.id,s.slot from unnest(%s::text[]) with ordinality c(id,pos)
+            join users u on u.id=c.id join slots s on s.rider_id=u.id
+            where u.enabled and u.storefront=%s
+            and not exists(select 1 from offers f where f.rider_id=s.rider_id
+                and f.slot=s.slot and f.status in ('PENDING','ACCEPTED'))
+            and not exists(select 1 from offers where order_id=%s and rider_id=u.id
+                and status='EXPIRED' and expires>now()-interval '60 seconds')
+            order by pos,s.slot limit 1 for no key update of u skip locked
+        """, ids, order.storefront, order.id)
+        if not selected or not cache.exists("gps:" + selected.id):
+            return False
+        return bool(db.one("""
+            with reserved as (
+                insert into offers(order_id,rider_id,slot,expires)
+                values(%s,%s,%s,clock_timestamp()+%s*interval '1 second')
+                on conflict do nothing returning order_id
+            )
+            insert into outbox(order_id,event)
+            select order_id,'offer.created' from reserved returning id
+        """, order.id, selected.id, selected.slot, int(env("OFFER_TIMEOUT_SECONDS", "30"))))
     candidates = db.all(
         """select u.id from unnest(%s::text[]) with ordinality as c(id,pos)
  join users u on u.id=c.id where u.enabled and u.storefront=%s and exists(select 1 from slots s where s.rider_id=u.id and not exists(

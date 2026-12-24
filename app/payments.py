@@ -3,9 +3,9 @@ import time
 import hmac
 from typing import Literal
 from fastapi import APIRouter, Request, Header
-from starlette.concurrency import run_in_threadpool
+from .fastdb import order_result
 from pydantic import BaseModel, Field, ValidationError
-from .core import require, transaction, env, public
+from .core import require, env
 
 router = APIRouter()
 
@@ -41,34 +41,11 @@ def verify(raw, signature):
         require(False, 422, "Malformed payment")
 
 
-def process(event):
-    with transaction() as db:
-        row = db.one("select * from orders where id=%s for update", event.data.order_id)
-        require(row, 404, "Unknown order")
-        require(
-            row.total == event.data.amount and row.status != "CANCELLED",
-            409,
-            "Payment mismatch or cancelled",
-        )
-        require(
-            db.one(
-                "insert into payments(id,order_id,amount,event) values(%s,%s,%s,%s) on conflict do nothing returning id",
-                event.id,
-                row.id,
-                row.total,
-                event.type,
-            ),
-            409,
-            "Duplicate payment",
-        )
-        if row.payment_status != "PAID":
-            row = db.one(
-                "update orders set payment_status=%s,updated_at=clock_timestamp() where id=%s returning *",
-                "PAID" if event.type == "payment.succeeded" else "FAILED",
-                row.id,
-            )
-            db.event(row.id, event.type)
-        return public(row)
+async def process(event):
+    return await order_result(
+        "select apply_payment($1,$2,$3,$4)",
+        event.data.order_id, event.id, event.data.amount, event.type,
+    )
 
 
 @router.post(
@@ -89,4 +66,4 @@ def process(event):
     },
 )
 async def webhook(request: Request, signature: str = Header(alias="X-Signature")):
-    return await run_in_threadpool(process, verify(await request.body(), signature))
+    return await process(verify(await request.body(), signature))

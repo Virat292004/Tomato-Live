@@ -8,6 +8,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from .core import transaction, env, require, Point, flag
 from .location import ping
+from .fastdb import fetch
 
 router = APIRouter(prefix="/api")
 secret = env("JWT_SECRET")
@@ -27,10 +28,10 @@ def token(uid):
     )
 
 
-def current(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False))):
+async def subject(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=False))):
     require(auth, 401, "Bearer token required")
     try:
-        uid = jwt.decode(
+        return jwt.decode(
             auth.credentials,
             secret,
             algorithms=["HS256"],
@@ -38,10 +39,12 @@ def current(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer(auto_error=F
         )["sub"]
     except jwt.InvalidTokenError:
         require(False, 401, "Invalid token")
-    with transaction() as db:
-        user = db.one("select id,role from users where id=%s and enabled", uid)
-        require(user, 401, "Inactive account")
-        return dict(user)
+
+
+async def current(uid: str = Depends(subject)):
+    user = await fetch("select id,role from users where id=$1 and enabled", uid)
+    require(user, 401, "Inactive account")
+    return dict(user)
 
 
 User = Annotated[dict, Depends(current)]
@@ -128,19 +131,23 @@ class Actors(BaseModel):
 def actors(body: Actors, request: Request):
     require(flag("ENABLE_EVAL_ACTORS"), 404, "Disabled")
     with transaction() as db:
-        result = {
-            k: [
-                create(
-                    db,
-                    k[:-1].upper(),
-                    None if k == "customers" else body.near,
-                    body.rider_capacity,
-                )
-                for _ in range(getattr(body, k))
-            ]
-            for k in ("riders", "restaurants", "customers")
-        }
-        if request.state.storefront:
-            ids = [a["id"] for group in result.values() for a in group]
-            db.run("update users set storefront=true where id=any(%s::text[])", ids)
+        result = {}
+        for key in ("riders", "restaurants", "customers"):
+            kind = key[:-1].upper()
+            point = body.near if key != "customers" else None
+            users = db.all("""
+                insert into users(role,lat,lng,storefront)
+                select %s,%s,%s,%s from generate_series(1,%s)
+                returning id
+            """, kind, point and point.lat, point and point.lng,
+                request.state.storefront, getattr(body, key))
+            result[key] = [dict(id=u.id, token=token(u.id)) for u in users]
+            if key == "riders" and users:
+                db.run("""insert into slots(rider_id,slot)
+                    select x, n from unnest(%s::text[]) as x
+                    cross join generate_series(1,%s) as n""",
+                    [u.id for u in users], body.rider_capacity)
+                for actor in result[key]:
+                    actor["capacity"] = body.rider_capacity
+                    ping(actor["id"], point)
         return result

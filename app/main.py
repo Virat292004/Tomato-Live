@@ -20,7 +20,7 @@ from redis.exceptions import RedisError
 from . import auth, orders, payments, dispatch, support
 from .core import transaction, cache, flag, env, require
 from .jobs import queue
-from .location import snapshot
+from .location import live_cache, snapshot
 
 app = FastAPI(title="Tomato Live", version="1.0")
 for module in (auth, orders, payments, dispatch, support):
@@ -71,10 +71,10 @@ limits = {
 }
 
 
-def limited(req):
+def limit_rule(req):
     name = req.url.path.split("/")[-1]
     if req.method != "POST" or name not in limits or not flag("ENABLE_RATE_LIMITING"):
-        return False
+        return None
     identity = req.client.host if req.client else "unknown"
     if name in ("orders", "location", "ask"):
         import hashlib
@@ -83,38 +83,77 @@ def limited(req):
             req.headers.get("authorization", "").encode()
         ).hexdigest()
     key = f"limit:{identity}:{name}:{int(time.time()) // 60}"
-    return cache.pipeline().incr(key).expire(key, 65).execute()[0] > int(
-        env("LIMIT_" + name.upper(), str(limits[name]))
-    )
+    return key, int(env("LIMIT_" + name.upper(), str(limits[name])))
 
 
-@app.middleware("http")
-async def gateway(req: Request, call_next):
-    req.state.id = uuid.uuid4().hex
-    req.state.storefront = req.headers.get("x-tomato-channel") == "storefront"
-    channel = "storefront" if req.state.storefront else "sandbox"
-    start = time.monotonic()
-    try:
-        if await run_in_threadpool(limited, req):
-            response = error(req, 429, "Rate limit exceeded")
+def limited(req):
+    rule = limit_rule(req)
+    if not rule:
+        return False
+    key, limit = rule
+    return cache.pipeline().incr(key).expire(key, 65).execute()[0] > limit
+
+
+async def over_limit(req):
+    rule = limit_rule(req)
+    if not rule:
+        return False
+    key, limit = rule
+    result = await live_cache.pipeline().incr(key).expire(key, 65).execute()
+    return result[0] > limit
+
+
+class Gateway:
+    """Record headers without creating a streaming proxy task per request."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        req = Request(scope)
+        req.state.id = uuid.uuid4().hex
+        if getattr(req.app.state, "hosted_demo", False):
+            req.state.storefront = (req.headers.get("x-demo") == "1"
+                                    and req.headers.get("x-automation") != "1")
         else:
-            response = await call_next(req)
-    except RedisError:
-        response = error(req, 503, "Cache unavailable")
-    except Exception:
-        logging.exception("Request failed %s", req.state.id)
-        response = error(req, 500, "Internal error")
-    route = getattr(req.scope.get("route"), "path", "other")
-    status = str(response.status_code)
-    latency.labels(route, status, channel).observe(time.monotonic() - start)
-    if response.status_code >= 400:
-        errors.labels(route, status, channel).inc()
-    response.headers["X-Request-ID"] = req.state.id
-    print(
-        json.dumps(dict(route=route, status=status, request_id=req.state.id)),
-        flush=True,
-    )
-    return response
+            req.state.storefront = req.headers.get("x-tomato-channel") == "storefront"
+        channel = "storefront" if req.state.storefront else "sandbox"
+        start = time.monotonic()
+        started = False
+
+        async def respond(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                route = getattr(scope.get("route"), "path", "other")
+                status = str(message["status"])
+                latency.labels(route, status, channel).observe(time.monotonic() - start)
+                if message["status"] >= 400:
+                    errors.labels(route, status, channel).inc()
+                message["headers"] = list(message.get("headers", [])) + [
+                    (b"x-request-id", req.state.id.encode())
+                ]
+                if message["status"] >= 400 or not flag("RENDER_OUTBOX_WORKER"):
+                    print(json.dumps(dict(route=route, status=status, request_id=req.state.id)), flush=True)
+            await send(message)
+
+        try:
+            if (req.method == "POST" and scope["path"].rsplit("/", 1)[-1] in limits
+                    and await over_limit(req)):
+                return await error(req, 429, "Rate limit exceeded")(scope, receive, respond)
+            await self.app(scope, receive, respond)
+        except Exception as exc:
+            if started:
+                raise
+            logging.exception("Request failed %s", req.state.id)
+            response = (error(req, 503, "Cache unavailable") if isinstance(exc, RedisError)
+                        else error(req, 500, "Internal error"))
+            await response(scope, receive, respond)
+
+
+app.add_middleware(Gateway)
 
 
 @app.get("/health")
@@ -128,8 +167,9 @@ def ready():
         with transaction() as db:
             db.run("select id from orders limit 1")
         cache.ping()
-        with queue.connection_for_read(connect_timeout=2) as conn:
-            conn.ensure_connection(max_retries=0)
+        if not flag("RENDER_OUTBOX_WORKER"):
+            with queue.connection_for_read(connect_timeout=2) as conn:
+                conn.ensure_connection(max_retries=0)
     except Exception:
         require(False, 503, "Dependencies unavailable")
     return health()
@@ -211,7 +251,9 @@ def metrics():
     sandbox = summary(False)
     # Redis removes a list when its last task is consumed. An empty queue
     # therefore fails a passive AMQP declaration, but LLEN correctly returns 0.
-    if env("CELERY_BROKER_URL", "").startswith(("redis://", "rediss://")):
+    if flag("RENDER_OUTBOX_WORKER"):
+        depth = values["pending_events"] + sandbox["pending_events"]
+    elif env("CELERY_BROKER_URL", "").startswith(("redis://", "rediss://")):
         depth = cache.llen("celery")
     else:
         with queue.connection_for_read() as conn:
