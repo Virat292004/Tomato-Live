@@ -1,12 +1,10 @@
 """Evaluation-only entry point. Serve the built storefront and mock provider."""
 from fastapi import Request
-from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.auth import User, role
-from app.core import cache, env, flag, require, transaction
+from app.core import flag, require, transaction
 from app.main import app
 from app.payments import process, verify
 from simulator.payment import signed
@@ -15,10 +13,6 @@ from simulator.route import itinerary
 
 @app.middleware("http")
 async def channel(request: Request, call_next):
-    if (request.method == "POST" and not env("TOMATO_DATABASE_URL")
-            and await run_in_threadpool(cache.exists, "tomato:cutover")):
-        return JSONResponse({"error": {"message": "Database transfer in progress. Retry shortly."}},
-                            status_code=503, headers={"Retry-After": "30"})
     if request.headers.get("x-demo") == "1" and request.headers.get("x-automation") != "1":
         request.scope["headers"] = [
             pair for pair in request.scope["headers"] if pair[0] != b"x-tomato-channel"
