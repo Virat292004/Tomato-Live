@@ -18,7 +18,10 @@ def transfer(source, target):
                 raise RuntimeError("Expected migration 002 on both databases")
         src.execute("lock table " + ",".join(TABLES) + " in share mode")
         dst.execute("lock table " + ",".join(TABLES) + " in access exclusive mode")
-        src.execute("select count(*) from orders where status in ('READY','PICKED_UP')")
+        # Older picked-up trips have no pending offer timer. Preserve their
+        # existing assignment and state without simulating a delivery.
+        src.execute("""select count(*) from orders where status='READY' or
+                    (status='PICKED_UP' and updated_at > now()-interval '1 hour')""")
         if src.fetchone()[0]:
             raise RuntimeError("Finish active deliveries before copying")
         counts = {}
