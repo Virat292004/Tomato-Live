@@ -162,7 +162,10 @@ def select(question):
                             )
                             for name in tools
                         ],
-                        tool_choice="auto",
+                        # For recognized order questions require a factual lookup.
+                        # Leave unrelated prompts free to decline tool use.
+                        tool_choice="required" if fallback else "auto",
+                        temperature=0,
                     ),
                 )
                 calls = (
@@ -178,6 +181,7 @@ def select(question):
                 ]
                 if names:
                     return names, "groq"
+                logging.warning("Groq returned no supported tool call")
         except httpx.HTTPStatusError as exc:
             logging.warning("Groq tool selection HTTP %s", exc.response.status_code)
         except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError, AttributeError) as exc:

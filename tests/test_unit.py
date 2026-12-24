@@ -54,6 +54,7 @@ def test_model_cannot_write_facts(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "mock")
 
     def fake(*args, **kwargs):
+        assert kwargs["json"]["tool_choice"] == "required"
         return httpx.Response(
             200,
             request=httpx.Request("POST", "https://example.org"),
@@ -79,6 +80,7 @@ def test_model_cannot_write_facts(monkeypatch):
 
     monkeypatch.setattr(support.httpx, "post", fake)
     assert select("status") == (["get_order_status"], "groq")
+    assert select("Why is it late?")[1] == "groq"
 
     def fail(*args, **kwargs):
         raise httpx.ConnectError("offline")
