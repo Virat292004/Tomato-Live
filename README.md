@@ -4,7 +4,7 @@
 
 **[Try the live storefront](https://tomato-live-6kdq.onrender.com/) · [API documentation](https://tomato-live-6kdq.onrender.com/docs) · [Health check](https://tomato-live-6kdq.onrender.com/health/ready)**
 
-This public evaluation demo uses simulated riders and mock payments. Use test data only. The free web service can take a minute to wake up. The [Render deployment](docs/DEPLOY.md) uses Redis for Celery and rule-based support by default. The architecture below describes the full local stack.
+This public evaluation demo uses simulated riders and mock payments. Use test data only. The free web service can take a minute to wake up. The [Render deployment](docs/DEPLOY.md) uses a PostgreSQL dispatch queue, Redis GEO and Groq with a grounded fallback. The architecture below describes the full local stack.
 
 **Real-time food delivery in Kolkata** · FastAPI · PostgreSQL · Redis GEO · RabbitMQ · Celery · React
 

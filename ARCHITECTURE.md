@@ -4,7 +4,7 @@
 
 ![FastAPI routes HTTP requests to six modules. A separate worker dispatches ready orders.](docs/tomato-gateway-v2.svg)
 
-The diagram shows the full local stack. One FastAPI application handles HTTP requests. Its feature modules share a database and run in the same process. Background processes handle publishing, scheduling and dispatch. The [Render demo](docs/DEPLOY.md) places those processes in one web container and uses Render Key Value for both Redis data and Celery transport. Grafana and Prometheus run locally.
+The diagram shows the full local stack. One FastAPI application handles HTTP requests. Its feature modules share a database and run in the same process. Background processes handle publishing, scheduling and dispatch. The [Render demo](docs/DEPLOY.md) runs the API and a separate [outbox worker](app/outbox_worker.py) in one container. PostgreSQL holds the durable queue, and Render Key Value handles rider positions, rate limits and tracking notifications. Grafana and Prometheus run locally.
 
 ## Follow one order
 

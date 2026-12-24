@@ -6,8 +6,8 @@ import time
 
 env = os.environ
 if ".pooler.supabase.com:" in env["DATABASE_URL"]:
-    env["DB_POOL_SIZE"] = "4"
-    env["DB_OVERFLOW"] = "1"
+    env["DB_POOL_SIZE"] = "3"
+    env["DB_OVERFLOW"] = "0"
 env["RENDER_OUTBOX_WORKER"] = "true"
 env["DATABASE_URL"] = env["DATABASE_URL"].replace("postgresql://", "postgresql+psycopg://", 1)
 env["CELERY_BROKER_URL"] = env["REDIS_URL"]
