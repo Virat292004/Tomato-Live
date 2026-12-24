@@ -12,6 +12,9 @@ def transfer(source, target):
     with source.cursor() as src, target.cursor() as dst:
         for cur in (src, dst):
             cur.execute("set local time zone 'UTC'")
+            # Use round-trip float output for coordinates on both providers.
+            cur.execute("set local extra_float_digits=3")
+            cur.execute("set local datestyle='ISO, MDY'")
             cur.execute("set local lock_timeout='10s'")
             cur.execute("select version_num from alembic_version")
             if cur.fetchall() != [("002",)]:
@@ -34,12 +37,13 @@ def transfer(source, target):
                     for block in reader:
                         writer.write(block)
             # Compare every value including duplicate rows without logging private data.
-            query = f"select to_jsonb(t)::text from {table} t"
+            query = f"select * from {table}"
             src.execute(query)
             dst.execute(query)
-            rows = sorted(src.fetchall())
-            if rows != sorted(dst.fetchall()):
-                raise RuntimeError(f"Verification failed for {table}")
+            rows = sorted(src.fetchall(), key=repr)
+            copied = sorted(dst.fetchall(), key=repr)
+            if rows != copied:
+                raise RuntimeError(f"Verification failed for {table}: {len(rows)} vs {len(copied)} rows")
             counts[table] = len(rows)
         dst.execute("""select setval(pg_get_serial_sequence('outbox','id'),
                     coalesce(max(id),1),count(*)>0) from outbox""")
